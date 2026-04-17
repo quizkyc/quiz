@@ -50,7 +50,8 @@ const STORAGE_KEYS = {
   ATTEMPTS: 'compliance_attempts',
   SESSION: 'compliance_session',
   SETTINGS: 'compliance_settings',
-  AUTHORIZATIONS: 'compliance_authorizations'
+  AUTHORIZATIONS: 'compliance_authorizations',
+  QUESTIONS: 'compliance_questions'
 };
 
 const isServer = typeof window === 'undefined';
@@ -139,6 +140,20 @@ export const db = {
   deleteUser: (id: string) => {
     const users = db.getUsers().filter(u => u.id !== id);
     save(STORAGE_KEYS.USERS, users);
+  },
+
+  // Questions (Global Bank)
+  getQuestions: () => get<Question[]>(STORAGE_KEYS.QUESTIONS, initialEvaluation.questions),
+  saveQuestion: (question: Question) => {
+    const questions = db.getQuestions();
+    const index = questions.findIndex(q => q.id === question.id);
+    if (index > -1) questions[index] = question;
+    else questions.push(question);
+    save(STORAGE_KEYS.QUESTIONS, questions);
+  },
+  deleteQuestion: (id: string) => {
+    const questions = db.getQuestions().filter(q => q.id !== id);
+    save(STORAGE_KEYS.QUESTIONS, questions);
   },
 
   // Evaluations (Replaces raw Questions)

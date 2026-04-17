@@ -1,11 +1,11 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { db, Question, User, Evaluation } from '@/lib/db';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { CheckCircle2, ChevronRight, LogOut, History, User as UserIcon, Download, Printer, Award } from 'lucide-react';
 import Certificate from '@/components/Certificate';
 
-export default function QuizPage() {
+function QuizContent() {
   const [user, setUser] = useState<User | null>(null);
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -317,5 +317,13 @@ export default function QuizPage() {
         .justify-center { justify-content: center; }
       `}</style>
     </div>
+  );
+}
+
+export default function QuizPage() {
+  return (
+    <Suspense fallback={<div>Cargando Quiz...</div>}>
+      <QuizContent />
+    </Suspense>
   );
 }
