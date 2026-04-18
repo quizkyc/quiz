@@ -1,4 +1,5 @@
 'use client';
+import { useState, useEffect } from 'react';
 import { db } from '@/lib/db';
 import { ShieldCheck, Award, CheckCircle } from 'lucide-react';
 
@@ -11,7 +12,15 @@ interface CertificateProps {
 }
 
 export default function Certificate({ userName, quizTitle, date, score, hash }: CertificateProps) {
-  const settings = db.getSettings();
+  const [settings, setSettings] = useState({ isEnabled: true, companyName: 'Portal de Cumplimiento', companyLogo: '' });
+
+  useEffect(() => {
+    const fetchSettings = async () => {
+      const data = await db.getSettings();
+      setSettings(data);
+    };
+    fetchSettings();
+  }, []);
 
   return (
     <div className="certificate-paper">
