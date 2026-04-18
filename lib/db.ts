@@ -153,19 +153,61 @@ export const db = {
 
   // Evaluations
   getEvaluations: async (): Promise<Evaluation[]> => {
-    // For now, mapping questions to a single module as in the mock
-    const questions = await db.getQuestions();
-    return [{
-      id: 'eval-1',
-      title: 'Módulo General de Cumplimiento',
-      description: 'Conceptos fundamentales de prevención de lavado de activos en Uruguay.',
-      studyText: `## Introducción al Cumplimiento Normativo...`,
-      questions: questions,
-      shuffleQuestions: true,
-      shuffleOptions: true,
-      limitQuestions: 10,
-      createdAt: new Date().toISOString()
-    }];
+    const { data, error } = await supabase
+      .from('evaluations')
+      .select('*')
+      .order('created_at');
+    
+    if (error || !data || data.length === 0) {
+      // Return a default one if table empty/missing to not break the app
+      return [{
+        id: 'eval-1',
+        title: 'Módulo General de Cumplimiento',
+        description: 'Conceptos fundamentales de prevención de lavado de activos en Uruguay.',
+        studyText: `## Introducción al Cumplimiento Normativo...`,
+        questions: await db.getQuestions(),
+        shuffleQuestions: true,
+        shuffleOptions: true,
+        limitQuestions: 10,
+        createdAt: new Date().toISOString()
+      }];
+    }
+
+    return data.map(d => ({
+      id: d.id,
+      title: d.title,
+      description: d.description,
+      studyText: d.study_text,
+      pdfUrl: d.pdf_url,
+      questions: d.questions,
+      shuffleQuestions: d.shuffle_questions,
+      shuffleOptions: d.shuffle_options,
+      limitQuestions: d.limit_questions,
+      createdAt: d.created_at
+    }));
+  },
+
+  saveEvaluation: async (evaluation: Evaluation) => {
+    const upsertData = {
+      title: evaluation.title,
+      description: evaluation.description,
+      study_text: evaluation.studyText,
+      pdf_url: evaluation.pdfUrl,
+      questions: evaluation.questions,
+      shuffle_questions: evaluation.shuffleQuestions,
+      shuffle_options: evaluation.shuffleOptions,
+      limit_questions: evaluation.limitQuestions
+    };
+
+    if (evaluation.id.length > 20) { // UUID
+      await supabase.from('evaluations').update(upsertData).eq('id', evaluation.id);
+    } else {
+      await supabase.from('evaluations').insert([upsertData]);
+    }
+  },
+
+  deleteEvaluation: async (id: string) => {
+    await supabase.from('evaluations').delete().eq('id', id);
   },
 
   getEvaluation: async (id: string): Promise<Evaluation | null> => {

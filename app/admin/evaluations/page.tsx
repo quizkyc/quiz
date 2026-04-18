@@ -19,7 +19,11 @@ export default function EvaluationsPage() {
   const [limitQuestions, setLimitQuestions] = useState(0);
 
   useEffect(() => {
-    setEvaluations(db.getEvaluations());
+    const fetchEvaluations = async () => {
+      const data = await db.getEvaluations();
+      setEvaluations(data);
+    };
+    fetchEvaluations();
   }, []);
 
   const openModal = (evalItem?: Evaluation) => {
@@ -107,7 +111,7 @@ export default function EvaluationsPage() {
     }));
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!title) return alert('El título es obligatorio');
     
     const newEval: Evaluation = {
@@ -123,15 +127,17 @@ export default function EvaluationsPage() {
       createdAt: editingEval?.createdAt || new Date().toISOString()
     };
 
-    db.saveEvaluation(newEval);
-    setEvaluations(db.getEvaluations());
+    await db.saveEvaluation(newEval);
+    const data = await db.getEvaluations();
+    setEvaluations(data);
     setShowModal(false);
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     if (confirm('¿Estás seguro de eliminar este módulo?')) {
-      db.deleteEvaluation(id);
-      setEvaluations(db.getEvaluations());
+      await db.deleteEvaluation(id);
+      const data = await db.getEvaluations();
+      setEvaluations(data);
     }
   };
 

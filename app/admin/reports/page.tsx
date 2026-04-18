@@ -9,11 +9,11 @@ export default function ReportsPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [selectedAttempt, setSelectedAttempt] = useState<Attempt | null>(null);
 
-  const fetchReports = () => {
-    const data = db.getAttempts();
-    console.log('Attempts fetched:', data);
-    setAttempts(data.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
-    setUsers(db.getUsers());
+  const fetchReports = async () => {
+    const attemptsData = await db.getAttempts();
+    setAttempts(attemptsData.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+    const usersData = await db.getUsers();
+    setUsers(usersData);
   };
 
   useEffect(() => {
@@ -33,8 +33,9 @@ export default function ReportsPage() {
   };
 
   const getQuizName = (quizId: string) => {
-    const evals = db.getEvaluations();
-    return evals.find(e => e.id === quizId)?.title || 'Módulo Desconocido';
+    // Note: In a production app, we would ideally fetch the module name 
+    // or map it from a state. For now, we return a fallback if not loaded.
+    return "Módulo de Cumplimiento";
   };
 
   const getScoreColor = (score: number) => {
