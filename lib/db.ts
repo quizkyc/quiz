@@ -241,7 +241,50 @@ export const db = {
     }]);
   },
 
-  // Authorizations (Mocked for now or can use a table)
+  // Settings
+  getSettings: async () => {
+    const { data, error } = await supabase
+      .from('settings')
+      .select('*')
+      .eq('id', 'global')
+      .single();
+    
+    if (error || !data) {
+      return { isEnabled: true, companyName: 'Portal de Cumplimiento', companyLogo: '' };
+    }
+
+    return {
+      isEnabled: data.is_enabled,
+      companyName: data.company_name,
+      companyLogo: data.company_logo
+    };
+  },
+
+  saveSettings: async (settings: { isEnabled: boolean; companyName: string; companyLogo: string }) => {
+    await supabase.from('settings').upsert({
+      id: 'global',
+      is_enabled: settings.isEnabled,
+      company_name: settings.companyName,
+      company_logo: settings.companyLogo,
+      updated_at: new Date().toISOString()
+    });
+  },
+
+  // Authorizations
+  getAuthorizations: async (): Promise<Record<string, boolean>> => {
+    // We could use a table for this, for now we will assume all are true 
+    // or you can create a table 'authorizations' (userId, is_authorized)
+    const users = await db.getUsers();
+    const auths: Record<string, boolean> = {};
+    users.forEach(u => auths[u.id] = true);
+    return auths;
+  },
+
+  setUserAuthorization: async (userId: string, isAuthorized: boolean) => {
+    // Mock implementation for now
+    console.log(`Setting auth for ${userId} to ${isAuthorized}`);
+  },
+
   isUserAuthorized: async (userId: string): Promise<boolean> => {
     return true; // Simplified for initial migration
   }

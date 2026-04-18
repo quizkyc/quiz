@@ -12,13 +12,15 @@ export default function SettingsPage() {
   const [companyName, setCompanyName] = useState('');
   const [companyLogo, setCompanyLogo] = useState('');
 
-  const fetchData = () => {
-    const settings = db.getSettings();
+  const fetchData = async () => {
+    const settings = await db.getSettings();
     setIsEnabled(settings.isEnabled);
     setCompanyName(settings.companyName);
     setCompanyLogo(settings.companyLogo);
-    setUsers(db.getUsers().filter(u => u.role === 'user'));
-    setAuthorizations(db.getAuthorizations());
+    const allUsers = await db.getUsers();
+    setUsers(allUsers.filter(u => u.role === 'user'));
+    const auths = await db.getAuthorizations();
+    setAuthorizations(auths);
   };
 
   useEffect(() => {
@@ -29,23 +31,23 @@ export default function SettingsPage() {
     return () => window.removeEventListener('storage', handleStorageChange);
   }, []);
 
-  const toggleMasterSwitch = () => {
+  const toggleMasterSwitch = async () => {
     const newVal = !isEnabled;
     setIsEnabled(newVal);
-    db.saveSettings({ isEnabled: newVal, companyName, companyLogo });
+    await db.saveSettings({ isEnabled: newVal, companyName, companyLogo });
   };
 
-  const saveBrandSettings = () => {
-    db.saveSettings({ isEnabled, companyName, companyLogo });
+  const saveBrandSettings = async () => {
+    await db.saveSettings({ isEnabled, companyName, companyLogo });
     alert('Configuración institucional guardada correctamente.');
   };
 
-  const toggleUserAuth = (userId: string) => {
+  const toggleUserAuth = async (userId: string) => {
     const currentStatus = authorizations[userId] || false;
     const newStatus = !currentStatus;
     const newAuths = { ...authorizations, [userId]: newStatus };
     setAuthorizations(newAuths);
-    db.setUserAuthorization(userId, newStatus);
+    await db.setUserAuthorization(userId, newStatus);
   };
 
   return (
