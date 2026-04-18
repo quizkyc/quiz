@@ -9,8 +9,9 @@ export default function UsersPage() {
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [formData, setFormData] = useState({ username: '', password: '', fullName: '', role: 'user' });
 
-  const fetchUsers = () => {
-    setUsers(db.getUsers());
+  const fetchUsers = async () => {
+    const data = await db.getUsers();
+    setUsers(data);
   };
 
   useEffect(() => {
@@ -21,7 +22,7 @@ export default function UsersPage() {
     return () => window.removeEventListener('storage', handleStorageChange);
   }, []);
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     const newUser: User = {
       id: editingUser ? editingUser.id : Math.random().toString(36).substr(2, 9),
@@ -30,8 +31,8 @@ export default function UsersPage() {
       fullName: formData.fullName,
       role: formData.role as 'admin' | 'user'
     };
-    db.saveUser(newUser);
-    setUsers(db.getUsers());
+    await db.saveUser(newUser);
+    await fetchUsers();
     closeModal();
   };
 
@@ -41,10 +42,10 @@ export default function UsersPage() {
     setIsModalOpen(true);
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     if (confirm('¿Estás seguro de eliminar este usuario?')) {
-      db.deleteUser(id);
-      setUsers(db.getUsers());
+      await db.deleteUser(id);
+      await fetchUsers();
     }
   };
 

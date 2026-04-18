@@ -19,62 +19,67 @@ function QuizContent() {
   const searchParams = useSearchParams();
 
   useEffect(() => {
-    const currentUser = db.getCurrentUser();
-    if (!currentUser) {
-      router.push('/login');
-      return;
-    }
-    
-    // Check authorization
-    if (!db.isUserAuthorized(currentUser.id)) {
-      router.push('/dashboard');
-      return;
-    }
-
-    const quizId = searchParams.get('id');
-    if (!quizId) {
-      router.push('/dashboard');
-      return;
-    }
-
-    const evalData = db.getEvaluation(quizId);
-    if (!evalData) {
-      router.push('/dashboard');
-      return;
-    }
-
-    setUser(currentUser);
-    setEvaluation(evalData);
-
-    // --- INTEGRITY LOGIC: Shuffle and Limit ---
-    let finalQuestions = [...evalData.questions];
-
-    // 1. Shuffle Questions if enabled
-    if (evalData.shuffleQuestions) {
-      for (let i = finalQuestions.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [finalQuestions[i], finalQuestions[j]] = [finalQuestions[j], finalQuestions[i]];
+    const initQuiz = async () => {
+      const currentUser = db.getCurrentUser();
+      if (!currentUser) {
+        router.push('/login');
+        return;
       }
-    }
+      
+      // Check authorization
+      const authorized = await db.isUserAuthorized(currentUser.id);
+      if (!authorized) {
+        router.push('/dashboard');
+        return;
+      }
 
-    // 2. Limit number of questions if enabled
-    if (evalData.limitQuestions > 0 && evalData.limitQuestions < finalQuestions.length) {
-      finalQuestions = finalQuestions.slice(0, evalData.limitQuestions);
-    }
+      const quizId = searchParams.get('id');
+      if (!quizId) {
+        router.push('/dashboard');
+        return;
+      }
 
-    // 3. Shuffle Options within each question if enabled
-    if (evalData.shuffleOptions) {
-      finalQuestions = finalQuestions.map(q => {
-        const shuffledOptions = [...q.options];
-        for (let i = shuffledOptions.length - 1; i > 0; i--) {
+      const evalData = await db.getEvaluation(quizId);
+      if (!evalData) {
+        router.push('/dashboard');
+        return;
+      }
+
+      setUser(currentUser);
+      setEvaluation(evalData);
+
+      // --- INTEGRITY LOGIC: Shuffle and Limit ---
+      let finalQuestions = [...evalData.questions];
+
+      // 1. Shuffle Questions if enabled
+      if (evalData.shuffleQuestions) {
+        for (let i = finalQuestions.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
-          [shuffledOptions[i], shuffledOptions[j]] = [shuffledOptions[j], shuffledOptions[i]];
+          [finalQuestions[i], finalQuestions[j]] = [finalQuestions[j], finalQuestions[i]];
         }
-        return { ...q, options: shuffledOptions };
-      });
-    }
+      }
 
-    setQuestions(finalQuestions);
+      // 2. Limit number of questions if enabled
+      if (evalData.limitQuestions > 0 && evalData.limitQuestions < finalQuestions.length) {
+        finalQuestions = finalQuestions.slice(0, evalData.limitQuestions);
+      }
+
+      // 3. Shuffle Options within each question if enabled
+      if (evalData.shuffleOptions) {
+        finalQuestions = finalQuestions.map(q => {
+          const shuffledOptions = [...q.options];
+          for (let i = shuffledOptions.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffledOptions[i], shuffledOptions[j]] = [shuffledOptions[j], shuffledOptions[i]];
+          }
+          return { ...q, options: shuffledOptions };
+        });
+      }
+
+      setQuestions(finalQuestions);
+    };
+
+    initQuiz();
   }, [router, searchParams]);
 
   const handleSelect = (questionId: string, optionId: string) => {
@@ -89,7 +94,7 @@ function QuizContent() {
     }
   };
 
-  const finishQuiz = () => {
+  const finishQuiz = async () => {
     let totalScore = 0;
     const responses = Object.entries(selectedOptions).map(([qId, oId]) => {
       const question = questions.find(q => q.id === qId);
@@ -104,7 +109,7 @@ function QuizContent() {
     if (user && evaluation) {
       const id = Math.random().toString(36).substr(2, 9);
       setAttemptId(id);
-      db.saveAttempt({
+      await db.saveAttempt({
         id,
         userId: user.id,
         quizId: evaluation.id,

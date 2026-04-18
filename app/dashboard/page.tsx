@@ -21,16 +21,24 @@ export default function OperatorDashboard() {
   const [isAuthorized, setIsAuthorized] = useState(false);
   const router = useRouter();
 
-  const fetchData = () => {
+  const fetchData = async () => {
     const currentUser = db.getCurrentUser();
     if (!currentUser) {
       router.push('/login');
       return;
     }
     setUser(currentUser);
-    setAttempts(db.getAttempts(currentUser.id).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
-    setEvaluations(db.getEvaluations());
-    setIsAuthorized(db.isUserAuthorized(currentUser.id));
+    
+    // Fetch all data in parallel
+    const [attemptsData, evaluationsData, authStatus] = await Promise.all([
+      db.getAttempts(currentUser.id),
+      db.getEvaluations(),
+      db.isUserAuthorized(currentUser.id)
+    ]);
+
+    setAttempts(attemptsData.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+    setEvaluations(evaluationsData);
+    setIsAuthorized(authStatus);
   };
 
   useEffect(() => {

@@ -14,18 +14,23 @@ export default function QuestionsPage() {
   ]);
 
   useEffect(() => {
-    setQuestions(db.getQuestions());
+    const fetchQuestions = async () => {
+      const data = await db.getQuestions();
+      setQuestions(data);
+    };
+    fetchQuestions();
   }, []);
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     const newQuestion: Question = {
       id: editingQuestion ? editingQuestion.id : Math.random().toString(36).substr(2, 9),
       text,
       options
     };
-    db.saveQuestion(newQuestion);
-    setQuestions(db.getQuestions());
+    await db.saveQuestion(newQuestion);
+    const data = await db.getQuestions();
+    setQuestions(data);
     closeModal();
   };
 
@@ -36,10 +41,11 @@ export default function QuestionsPage() {
     setIsModalOpen(true);
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     if (confirm('¿Eliminar esta pregunta?')) {
-      db.deleteQuestion(id);
-      setQuestions(db.getQuestions());
+      await db.deleteQuestion(id);
+      const data = await db.getQuestions();
+      setQuestions(data);
     }
   };
 

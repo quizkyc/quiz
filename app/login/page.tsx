@@ -10,9 +10,10 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const router = useRouter();
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    const user = db.login(username, password);
+    setError('');
+    const user = await db.login(username, password);
     if (user) {
       if (user.role === 'admin') {
         router.push('/admin/users');
