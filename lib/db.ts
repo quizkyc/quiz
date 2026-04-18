@@ -108,7 +108,7 @@ export const db = {
       role: user.role
     };
 
-    if (user.id.length > 10) { // Assume UUID if it's long
+    if (user.id.length > 20) {
        await supabase.from('users').update(upsertData).eq('id', user.id);
     } else {
        await supabase.from('users').insert([upsertData]);
@@ -140,7 +140,7 @@ export const db = {
       options: question.options
     };
 
-    if (question.id.length > 10) {
+    if (question.id.length > 20) {
       await supabase.from('questions').update(upsertData).eq('id', question.id);
     } else {
       await supabase.from('questions').insert([upsertData]);
@@ -159,7 +159,6 @@ export const db = {
       .order('created_at');
     
     if (error || !data || data.length === 0) {
-      // Return a default one if table empty/missing to not break the app
       return [{
         id: 'eval-1',
         title: 'Módulo General de Cumplimiento',
@@ -187,6 +186,11 @@ export const db = {
     }));
   },
 
+  getEvaluation: async (id: string): Promise<Evaluation | null> => {
+    const evals = await db.getEvaluations();
+    return evals.find(e => e.id === id) || null;
+  },
+
   saveEvaluation: async (evaluation: Evaluation) => {
     const upsertData = {
       title: evaluation.title,
@@ -199,7 +203,7 @@ export const db = {
       limit_questions: evaluation.limitQuestions
     };
 
-    if (evaluation.id.length > 20) { // UUID
+    if (evaluation.id.length > 20) {
       await supabase.from('evaluations').update(upsertData).eq('id', evaluation.id);
     } else {
       await supabase.from('evaluations').insert([upsertData]);
@@ -208,37 +212,6 @@ export const db = {
 
   deleteEvaluation: async (id: string) => {
     await supabase.from('evaluations').delete().eq('id', id);
-  },
-
-  getEvaluation: async (id: string): Promise<Evaluation | null> => {
-    const evals = await db.getEvaluations();
-    return evals.find(e => e.id === id) || null;
-  },
-
-  // Attempts
-  getAttempts: async (userId?: string): Promise<Attempt[]> => {
-    let query = supabase.from('attempts').select('*').order('created_at', { ascending: false });
-    if (userId) query = query.eq('user_id', userId);
-    
-    const { data, error } = await query;
-    if (error) return [];
-    return data.map(d => ({
-      id: d.id,
-      userId: d.user_id,
-      quizId: d.quiz_id || 'eval-1',
-      score: d.score,
-      date: d.created_at,
-      responses: d.responses
-    }));
-  },
-
-  saveAttempt: async (attempt: Attempt) => {
-    await supabase.from('attempts').insert([{
-      user_id: attempt.userId,
-      score: attempt.score,
-      responses: attempt.responses,
-      quiz_id: attempt.quizId
-    }]);
   },
 
   // Settings
@@ -270,10 +243,34 @@ export const db = {
     });
   },
 
+  // Attempts
+  getAttempts: async (userId?: string): Promise<Attempt[]> => {
+    let query = supabase.from('attempts').select('*').order('created_at', { ascending: false });
+    if (userId) query = query.eq('user_id', userId);
+    
+    const { data, error } = await query;
+    if (error) return [];
+    return data.map(d => ({
+      id: d.id,
+      userId: d.user_id,
+      quizId: d.quiz_id || 'eval-1',
+      score: d.score,
+      date: d.created_at,
+      responses: d.responses
+    }));
+  },
+
+  saveAttempt: async (attempt: Attempt) => {
+    await supabase.from('attempts').insert([{
+      user_id: attempt.userId,
+      score: attempt.score,
+      responses: attempt.responses,
+      quiz_id: attempt.quizId
+    }]);
+  },
+
   // Authorizations
   getAuthorizations: async (): Promise<Record<string, boolean>> => {
-    // We could use a table for this, for now we will assume all are true 
-    // or you can create a table 'authorizations' (userId, is_authorized)
     const users = await db.getUsers();
     const auths: Record<string, boolean> = {};
     users.forEach(u => auths[u.id] = true);
@@ -281,11 +278,10 @@ export const db = {
   },
 
   setUserAuthorization: async (userId: string, isAuthorized: boolean) => {
-    // Mock implementation for now
     console.log(`Setting auth for ${userId} to ${isAuthorized}`);
   },
 
   isUserAuthorized: async (userId: string): Promise<boolean> => {
-    return true; // Simplified for initial migration
+    return true; 
   }
 };

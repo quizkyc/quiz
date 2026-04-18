@@ -18,13 +18,16 @@ export default function StudyPage() {
     }
     setUser(currentUser);
 
-    const evalId = params.id as string;
-    const data = db.getEvaluation(evalId);
-    if (!data) {
-      router.push('/dashboard');
-      return;
-    }
-    setEvaluation(data);
+    const fetchEvaluation = async () => {
+      const evalId = params.id as string;
+      const data = await db.getEvaluation(evalId);
+      if (!data) {
+        router.push('/dashboard');
+        return;
+      }
+      setEvaluation(data);
+    };
+    fetchEvaluation();
   }, [params.id, router]);
 
   if (!user || !evaluation) return null;
