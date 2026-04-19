@@ -1,25 +1,29 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { db, Attempt, User, Evaluation } from '@/lib/db';
-import { Download, Calendar, Printer, RotateCcw, Eye, X, CheckCircle, XCircle, AlertCircle } from 'lucide-react';
+import { Download, Calendar, Printer, RotateCcw, Eye, X, CheckCircle, XCircle, AlertCircle, LayoutGrid, List, Building2, User as UserIcon } from 'lucide-react';
+import { db, Attempt, User, Evaluation, Branch } from '@/lib/db';
 import Certificate from '@/components/Certificate';
 
 export default function ReportsPage() {
   const [attempts, setAttempts] = useState<Attempt[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [evaluations, setEvaluations] = useState<Evaluation[]>([]);
+  const [branches, setBranches] = useState<Branch[]>([]);
   const [selectedAttempt, setSelectedAttempt] = useState<Attempt | null>(null);
   const [detailAttempt, setDetailAttempt] = useState<Attempt | null>(null);
+  const [activeTab, setActiveTab] = useState<'history' | 'matrix'>('history');
 
   const fetchReports = async () => {
-    const [attemptsData, usersData, evalsData] = await Promise.all([
+    const [attemptsData, usersData, evalsData, branchesData] = await Promise.all([
       db.getAttempts(),
       db.getUsers(),
-      db.getEvaluations()
+      db.getEvaluations(),
+      db.getBranches()
     ]);
     setAttempts(attemptsData.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
     setUsers(usersData);
     setEvaluations(evalsData);
+    setBranches(branchesData);
   };
 
   useEffect(() => {
@@ -36,131 +40,84 @@ export default function ReportsPage() {
     }
   };
 
-  const getUserName = (userId: string) => {
-    return users.find(u => u.id === userId)?.fullName || 'Usuario Desconocido';
-  };
-
-  const getQuizName = (quizId: string) => {
-    return evaluations.find(e => e.id === quizId)?.title || 'Módulo de Cumplimiento';
-  };
-
-  const getEvaluation = (quizId: string) => {
-    return evaluations.find(e => e.id === quizId) || null;
-  };
-
+  const getUserName = (userId: string) => users.find(u => u.id === userId)?.fullName || 'Usuario Desconocido';
+  const getQuizName = (quizId: string) => evaluations.find(e => e.id === quizId)?.title || 'Módulo Desconocido';
+  const getEvaluation = (quizId: string) => evaluations.find(e => e.id === quizId) || null;
   const getScoreColor = (score: number) => {
     if (score >= 80) return '#10b981';
     if (score >= 50) return '#fbbf24';
     return '#ef4444';
   };
 
-  // Build the detail view for a specific attempt
+  const getBestScore = (userId: string, quizId: string) => {
+    const userAttempts = attempts.filter(a => a.userId === userId && a.quizId === quizId);
+    if (userAttempts.length === 0) return null;
+    return Math.max(...userAttempts.map(a => a.score));
+  };
+
   const renderDetail = () => {
     if (!detailAttempt) return null;
     const evaluation = getEvaluation(detailAttempt.quizId);
-    const allQuestions = evaluation?.questions || [];
-    const responses = detailAttempt.responses || [];
+    if (!evaluation) return null;
 
-    let correctCount = 0;
-    let wrongCount = 0;
+    const allQuestions = evaluation.questions || [];
+    const responses = detailAttempt.responses || [];
 
     const questionDetails = responses.map((resp, index) => {
       const question = allQuestions.find(q => q.id === resp.questionId);
       if (!question) return null;
-
       const selectedOption = question.options.find(o => o.id === resp.optionId);
-      const correctOption = question.options.find(o => o.weight > 0);
       const isCorrect = selectedOption && selectedOption.weight > 0;
-
-      if (isCorrect) correctCount++;
-      else wrongCount++;
-
-      return {
-        index: index + 1,
-        questionText: question.text,
-        options: question.options,
-        selectedId: resp.optionId,
-        correctId: correctOption?.id,
-        isCorrect
-      };
+      return { index: index + 1, text: question.text, options: question.options, selectedId: resp.optionId, isCorrect };
     }).filter(Boolean);
 
     return (
       <div className="modal-overlay" onClick={() => setDetailAttempt(null)}>
-        <div className="detail-modal" onClick={(e) => e.stopPropagation()}>
-          <div className="detail-header">
+        <div className="glass-modal large-modal animate-reveal" onClick={e => e.stopPropagation()}>
+          <div className="modal-header">
             <div>
-              <h2>Detalle del Intento</h2>
-              <p className="text-muted">
-                {getUserName(detailAttempt.userId)} — {getQuizName(detailAttempt.quizId)}
-              </p>
-              <p className="text-muted" style={{ fontSize: '0.8rem' }}>
-                {new Date(detailAttempt.date).toLocaleString('es-ES')}
-              </p>
+              <h2>Revisión de Examen</h2>
+              <p className="text-muted text-xs">{getUserName(detailAttempt.userId)} • {evaluation.title}</p>
             </div>
-            <button className="close-btn" onClick={() => setDetailAttempt(null)}><X size={24} /></button>
+            <button className="icon-btn-close" onClick={() => setDetailAttempt(null)}><X size={24} /></button>
           </div>
-
-          <div className="detail-summary">
-            <div className="summary-item">
-              <span className="summary-label">Puntaje</span>
-              <span className="summary-value" style={{ color: getScoreColor(detailAttempt.score) }}>
-                {detailAttempt.score.toFixed(1)}%
-              </span>
-            </div>
-            <div className="summary-item">
-              <CheckCircle size={18} style={{ color: '#10b981' }} />
-              <span className="summary-label">Correctas</span>
-              <span className="summary-value" style={{ color: '#10b981' }}>{correctCount}</span>
-            </div>
-            <div className="summary-item">
-              <XCircle size={18} style={{ color: '#ef4444' }} />
-              <span className="summary-label">Incorrectas</span>
-              <span className="summary-value" style={{ color: '#ef4444' }}>{wrongCount}</span>
-            </div>
-            <div className="summary-item">
-              <AlertCircle size={18} style={{ color: '#64748b' }} />
-              <span className="summary-label">Total</span>
-              <span className="summary-value">{responses.length}</span>
-            </div>
-          </div>
-
-          <div className="detail-questions">
+          <div className="modal-body detail-questions">
             {questionDetails.map((q: any) => (
-              <div key={q.index} className={`question-card ${q.isCorrect ? 'correct' : 'wrong'}`}>
-                <div className="question-num">
-                  {q.isCorrect
-                    ? <CheckCircle size={20} style={{ color: '#10b981' }} />
-                    : <XCircle size={20} style={{ color: '#ef4444' }} />
-                  }
-                  <span>Pregunta {q.index}</span>
+              <div key={q.index} className={`question-card-premium ${q.isCorrect ? 'correct' : 'wrong'}`}>
+                <div className="flex-row justify-between align-center mb-4">
+                  <span className="q-index-badge">Pregunta {q.index}</span>
+                  <span className={`status-tag ${q.isCorrect ? 'correct' : 'wrong'}`}>
+                    {q.isCorrect ? 'Correcta (+1)' : 'Incorrecta (0)'}
+                  </span>
                 </div>
-                <p className="question-text">{q.questionText}</p>
-                <div className="options-list">
+                <p className="question-text">{q.text}</p>
+                <div className="options-list-premium">
                   {q.options.map((opt: any) => {
                     const isSelected = opt.id === q.selectedId;
-                    const isCorrectOpt = opt.id === q.correctId;
-                    let optClass = 'opt-default';
-                    if (isSelected && isCorrectOpt) optClass = 'opt-correct';
-                    else if (isSelected && !isCorrectOpt) optClass = 'opt-wrong';
-                    else if (isCorrectOpt) optClass = 'opt-right-answer';
-
+                    const isRightAnswer = opt.weight > 0;
                     return (
-                      <div key={opt.id} className={`opt-row ${optClass}`}>
-                        <span className="opt-indicator">
-                          {isSelected && isCorrectOpt && <CheckCircle size={14} />}
-                          {isSelected && !isCorrectOpt && <XCircle size={14} />}
-                          {!isSelected && isCorrectOpt && <CheckCircle size={14} />}
-                        </span>
-                        <span>{opt.text}</span>
-                        {isSelected && <span className="opt-tag">{isCorrectOpt ? 'Respuesta del usuario ✓' : 'Respuesta del usuario ✗'}</span>}
-                        {!isSelected && isCorrectOpt && <span className="opt-tag correct-tag">Respuesta correcta</span>}
+                      <div key={opt.id} className={`opt-row-premium ${isSelected ? (q.isCorrect ? 'selected-correct' : 'selected-wrong') : (isRightAnswer ? 'correct-not-selected' : '')}`}>
+                        <div className="flex-row align-center gap-3">
+                          <div className={`opt-indicator ${isSelected ? 'active' : ''}`} />
+                          <span>{opt.text}</span>
+                        </div>
+                        {isSelected && (
+                          <span className="indicator-icon">
+                            {q.isCorrect ? <CheckCircle size={16} /> : <XCircle size={16} />}
+                          </span>
+                        )}
+                        {!isSelected && isRightAnswer && (
+                          <span className="text-xs font-700 uppercase" style={{ color: 'var(--accent)' }}>Respuesta Correcta</span>
+                        )}
                       </div>
                     );
                   })}
                 </div>
               </div>
             ))}
+          </div>
+          <div className="modal-footer">
+            <button className="btn btn-secondary" style={{ background: '#f1f5f9', color: '#475569', boxShadow: 'none' }} onClick={() => setDetailAttempt(null)}>Cerrar Revisión</button>
           </div>
         </div>
       </div>
@@ -169,322 +126,243 @@ export default function ReportsPage() {
 
   return (
     <div className="animate-reveal">
-      <div className="flex-row justify-between align-center">
-        <h1>Reportes de Cumplimiento</h1>
-        <div className="flex-row gap-2">
-          <button className="btn btn-secondary" onClick={fetchReports}>
-             Actualizar
+      <header className="flex-row justify-between align-center mb-12">
+        <div>
+          <h1>Reportes y Seguimiento</h1>
+          <p className="text-muted">Consolidado de cumplimiento normativo y trazabilidad.</p>
+        </div>
+        <div className="flex-row gap-3 no-print">
+          <button className="btn btn-secondary" onClick={fetchReports} style={{ background: 'white', border: '1px solid #e2e8f0', boxShadow: 'var(--shadow-sm)' }}>
+             <RotateCcw size={18} /> Sincronizar
           </button>
-          <button className="btn btn-primary" onClick={() => window.print()}>
-            <Download size={18} /> Exportar Reporte (PDF)
-          </button>
+          <button className="btn btn-primary shadow-lg" onClick={() => window.print()}><Download size={18} /> Exportar Reporte</button>
         </div>
+      </header>
+
+      <div className="tabs-premium no-print mb-8">
+        <button className={`tab-item ${activeTab === 'history' ? 'active' : ''}`} onClick={() => setActiveTab('history')}>
+          <List size={18} /> Historial de Exámenes
+        </button>
+        <button className={`tab-item ${activeTab === 'matrix' ? 'active' : ''}`} onClick={() => setActiveTab('matrix')}>
+          <LayoutGrid size={18} /> Matriz de Cumplimiento
+        </button>
       </div>
 
-      <div className="stats-grid animate-reveal stagger-1">
-        <div className="premium-card" style={{ background: 'var(--navy-deep)', border: 'none' }}>
-          <p className="text-muted" style={{ color: 'rgba(255,255,255,0.5)' }}>Total de Pruebas</p>
-          <h2 style={{ color: 'white' }}>{attempts.length}</h2>
+      {activeTab === 'history' ? (
+        <div className="premium-card no-padding overflow-hidden animate-reveal stagger-1">
+          <div className="table-responsive">
+            <table className="premium-table">
+              <thead>
+                <tr>
+                  <th>Colaborador / Módulo</th>
+                  <th>Fecha de Intento</th>
+                  <th>Resultado</th>
+                  <th className="no-print" style={{ textAlign: 'right', paddingRight: '2.5rem' }}>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {attempts.map(attempt => (
+                  <tr key={attempt.id}>
+                    <td>
+                      <div className="flex-row align-center gap-3">
+                        <div className="avatar-mini">
+                          <UserIcon size={14} />
+                        </div>
+                        <div className="flex-column">
+                          <span className="font-800" style={{ color: 'var(--navy-deep)' }}>{getUserName(attempt.userId)}</span>
+                          <span className="text-muted" style={{ fontSize: '0.75rem', fontWeight: 600 }}>{getQuizName(attempt.quizId)}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="text-muted font-600" style={{ fontSize: '0.85rem' }}>
+                      <div className="flex-row align-center gap-2">
+                        <Calendar size={14} /> {new Date(attempt.date).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })}
+                      </div>
+                    </td>
+                    <td>
+                      <div className="flex-row align-center gap-2">
+                        <div className="progress-mini-bg">
+                          <div className="progress-mini-bar" style={{ width: `${attempt.score}%`, background: getScoreColor(attempt.score) }} />
+                        </div>
+                        <span className="font-800" style={{ color: getScoreColor(attempt.score), minWidth: '40px' }}>{attempt.score.toFixed(0)}%</span>
+                      </div>
+                    </td>
+                    <td className="no-print">
+                      <div className="flex-row gap-2 justify-end pr-6">
+                        <button className="premium-action-btn view" onClick={() => setDetailAttempt(attempt)} title="Ver detalles"><Eye size={16} /></button>
+                        {attempt.score >= 70 && (
+                          <button className="premium-action-btn print" onClick={() => { setSelectedAttempt(attempt); setTimeout(() => window.print(), 100); }} title="Imprimir Diploma"><Printer size={16} /></button>
+                        )}
+                        <button className="premium-action-btn reset" onClick={() => handleReset(attempt.userId, attempt.quizId, getUserName(attempt.userId))} title="Resetear Intentos"><RotateCcw size={16} /></button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
-        <div className="premium-card">
-          <p className="text-muted">Promedio General</p>
-          <h2>{attempts.length > 0 ? (attempts.reduce((acc, curr) => acc + curr.score, 0) / attempts.length).toFixed(1) : 0}%</h2>
+      ) : (
+        <div className="matrix-view animate-reveal">
+          {branches.map((branch, bIdx) => {
+            const branchUsers = users.filter(u => u.branchId === branch.id);
+            if (branchUsers.length === 0) return null;
+            return (
+              <div key={branch.id} className={`mb-12 animate-reveal stagger-${(bIdx % 3) + 1}`}>
+                <div className="branch-header-premium">
+                  <div className="branch-icon">
+                    <Building2 size={20} />
+                  </div>
+                  <div>
+                    <h3>{branch.name}</h3>
+                    <p className="text-muted text-xs">{branchUsers.length} Colaboradores asignados</p>
+                  </div>
+                </div>
+                <div className="premium-card no-padding overflow-x-auto shadow-sm">
+                  <table className="matrix-table-premium">
+                    <thead>
+                      <tr>
+                        <th className="sticky-col">Colaborador</th>
+                        {evaluations.map(e => <th key={e.id}>{e.title}</th>)}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {branchUsers.map(u => (
+                        <tr key={u.id}>
+                          <td className="sticky-col font-700" style={{ color: 'var(--navy-deep)' }}>{u.fullName}</td>
+                          {evaluations.map(e => {
+                            const score = getBestScore(u.id, e.id);
+                            return (
+                              <td key={e.id} className="text-center">
+                                {score !== null ? (
+                                  <div className={`score-badge-premium ${score >= 70 ? 'pass' : 'fail'}`}>
+                                    {score >= 70 ? <CheckCircle size={12} /> : <AlertCircle size={12} />}
+                                    {score.toFixed(0)}%
+                                  </div>
+                                ) : <div className="score-placeholder">—</div>}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            );
+          })}
         </div>
-        <div className="premium-card">
-          <p className="text-muted">Tasa de Aprobación</p>
-          <h2>{attempts.length > 0 ? ((attempts.filter(a => a.score >= 70).length / attempts.length) * 100).toFixed(0) : 0}%</h2>
-        </div>
-      </div>
+      )}
 
-      <div className="premium-card animate-reveal stagger-2 mt-8">
-        <table className="premium-table">
-          <thead>
-            <tr>
-              <th>Usuario</th>
-              <th>Fecha</th>
-              <th>Puntaje</th>
-              <th>Estado</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {attempts.map((attempt) => (
-              <tr key={attempt.id}>
-                <td>
-                  <div className="flex-column">
-                    <span style={{ fontWeight: 600 }}>{getUserName(attempt.userId)}</span>
-                    <span className="text-muted" style={{ fontSize: '0.75rem' }}>Módulo: {getQuizName(attempt.quizId)}</span>
-                  </div>
-                </td>
-                <td>
-                  <div className="flex-row align-center gap-2">
-                    <Calendar size={14} className="text-muted" />
-                    {new Date(attempt.date).toLocaleDateString()}
-                  </div>
-                </td>
-                <td>
-                  <span className="score-text" style={{ color: getScoreColor(attempt.score) }}>
-                    {attempt.score.toFixed(1)}%
-                  </span>
-                </td>
-                <td>
-                  <span className={`status-pill ${attempt.score >= 70 ? 'pass' : 'fail'}`}>
-                    {attempt.score >= 70 ? 'Certificado' : 'No Aprobado'}
-                  </span>
-                </td>
-                <td>
-                  <div className="actions-col">
-                    <button 
-                      className="labeled-btn detail-btn no-print" 
-                      onClick={() => setDetailAttempt(attempt)}
-                    >
-                      <Eye size={14} /> Ver Detalle
-                    </button>
-                    {attempt.score >= 70 && (
-                      <>
-                        <button 
-                          className="labeled-btn cert-btn no-print" 
-                          onClick={() => {
-                            setSelectedAttempt(attempt);
-                            setTimeout(() => window.print(), 100);
-                          }}
-                        >
-                          <Printer size={14} /> Certificado
-                        </button>
-                        <button 
-                          className="labeled-btn reset-btn no-print" 
-                          onClick={() => handleReset(attempt.userId, attempt.quizId, getUserName(attempt.userId))}
-                        >
-                          <RotateCcw size={14} /> Re-examen
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            ))}
-            {attempts.length === 0 && (
-              <tr>
-                <td colSpan={5} style={{ textAlign: 'center', padding: '3rem' }}>
-                  <p className="text-muted">No hay intentos registrados aún.</p>
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Detail Modal */}
       {renderDetail()}
-
-      {/* Print Certificate */}
       {selectedAttempt && (
         <div className="print-only">
-          <Certificate 
-            userName={getUserName(selectedAttempt.userId)}
-            quizTitle={getQuizName(selectedAttempt.quizId)}
-            date={selectedAttempt.date}
-            score={selectedAttempt.score}
-            hash={selectedAttempt.id}
-          />
+          <Certificate userName={getUserName(selectedAttempt.userId)} quizTitle={getQuizName(selectedAttempt.quizId)} date={selectedAttempt.date} score={selectedAttempt.score} hash={selectedAttempt.id} />
         </div>
       )}
 
       <style jsx>{`
-        .stats-grid {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 1.5rem;
-          margin-bottom: 2rem;
+        .tabs-premium { display: flex; gap: 1rem; border-bottom: 2px solid #e2e8f0; }
+        .tab-item { 
+          display: flex; align-items: center; gap: 0.6rem; 
+          padding: 1rem 1.5rem; border: none; background: none; 
+          font-family: inherit; font-weight: 700; color: #94a3b8; 
+          cursor: pointer; position: relative; transition: 0.3s;
+          font-size: 0.95rem;
         }
-
-        .score-text { font-size: 1.25rem; font-weight: 700; }
-
-        .status-pill {
-          padding: 0.25rem 0.75rem;
-          border-radius: 4px;
-          font-size: 0.75rem;
-          font-weight: 600;
-          text-transform: uppercase;
+        .tab-item:hover { color: var(--navy-light); }
+        .tab-item.active { color: var(--gold-refined); }
+        .tab-item.active::after { content: ''; position: absolute; bottom: -2px; left: 0; right: 0; height: 3px; background: var(--gold-refined); border-radius: 99px; }
+        
+        .branch-header-premium { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+        .branch-icon { width: 42px; height: 42px; background: var(--navy-deep); color: var(--gold-refined); border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+        .branch-header-premium h3 { margin: 0; font-size: 1.25rem; font-weight: 800; color: var(--navy-base); }
+        
+        .matrix-table-premium { width: 100%; border-collapse: collapse; min-width: 800px; }
+        .matrix-table-premium th { background: #f8fafc; text-align: left; padding: 1.25rem 1rem; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; border-bottom: 1px solid #e2e8f0; color: #64748b; letter-spacing: 0.05em; }
+        .matrix-table-premium td { padding: 1.25rem 1rem; border-bottom: 1px solid #f1f5f9; }
+        
+        .sticky-col { position: sticky; left: 0; background: white; border-right: 1px solid #e2e8f0; z-index: 10; }
+        .text-center { text-align: center; }
+        
+        .score-badge-premium { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.75rem; border-radius: 99px; font-weight: 800; font-size: 0.8rem; }
+        .score-badge-premium.pass { background: #dcfce7; color: #15803d; }
+        .score-badge-premium.fail { background: #fee2e2; color: #b91c1c; }
+        .score-placeholder { color: #cbd5e1; font-weight: 800; font-size: 0.8rem; }
+        
+        .premium-action-btn { 
+          width: 36px; height: 36px; 
+          border-radius: 10px; border: 1px solid #e2e8f0; 
+          background: white; color: #64748b; 
+          display: flex; align-items: center; justify-content: center; 
+          cursor: pointer; transition: 0.2s; 
         }
-        .status-pill.pass { background: #dcfce7; color: #15803d; }
-        .status-pill.fail { background: #fee2e2; color: #b91c1c; }
-
-        .actions-col {
+        .premium-action-btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+        .premium-action-btn.view:hover { background: #eff6ff; color: #2563eb; border-color: #bfdbfe; }
+        .premium-action-btn.print:hover { background: #f0fdf4; color: #15803d; border-color: #bbf7d0; }
+        .premium-action-btn.reset:hover { background: #fff1f2; color: #e11d48; border-color: #fecaca; }
+        
+        /* Modal Enhanced */
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(2, 6, 23, 0.7); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 1.5rem; }
+        
+        .glass-modal {
+          background: var(--glass-bg);
+          backdrop-filter: var(--glass-blur);
+          border: 1px solid var(--glass-border);
+          border-radius: var(--radius-xl);
+          width: 100%;
+          box-shadow: var(--shadow-lg);
+          overflow: hidden;
           display: flex;
-          flex-direction: row;
-          gap: 0.5rem;
-          flex-wrap: wrap;
+          flex-direction: column;
         }
-
-        .labeled-btn {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.35rem;
-          padding: 0.3rem 0.6rem;
-          border-radius: 6px;
-          cursor: pointer;
-          font-family: inherit;
-          font-size: 0.75rem;
-          font-weight: 600;
-          transition: 0.2s;
-          white-space: nowrap;
-          border: 1px solid;
-        }
-
-        .detail-btn {
-          background: #eff6ff;
-          color: #2563eb;
-          border-color: #bfdbfe;
-        }
-        .detail-btn:hover { background: #dbeafe; }
-
-        .cert-btn {
-          background: #f0fdf4;
-          color: #15803d;
-          border-color: #bbf7d0;
-        }
-        .cert-btn:hover { background: #dcfce7; }
-
-        .reset-btn {
-          background: #fffbeb;
-          color: #b45309;
-          border-color: #fde68a;
-        }
-        .reset-btn:hover { background: #fef3c7; }
-
-        /* Detail Modal */
-        .modal-overlay {
-          position: fixed;
-          top: 0; left: 0; right: 0; bottom: 0;
-          background: rgba(0,0,0,0.6);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          z-index: 1000;
-          backdrop-filter: blur(4px);
-        }
-
-        .detail-modal {
-          background: white;
-          border-radius: 16px;
-          width: 90%;
-          max-width: 750px;
-          max-height: 85vh;
-          overflow-y: auto;
-          box-shadow: 0 25px 50px rgba(0,0,0,0.25);
-        }
-
-        .detail-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: flex-start;
-          padding: 1.5rem 2rem;
-          border-bottom: 1px solid #e2e8f0;
-          position: sticky;
-          top: 0;
-          background: white;
-          z-index: 10;
-          border-radius: 16px 16px 0 0;
-        }
-        .detail-header h2 { margin: 0 0 0.25rem 0; }
-        .close-btn {
-          background: none;
-          border: none;
-          cursor: pointer;
-          color: #94a3b8;
-          padding: 0.25rem;
-        }
-        .close-btn:hover { color: #0f172a; }
-
-        .detail-summary {
-          display: flex;
-          gap: 2rem;
-          padding: 1.25rem 2rem;
-          background: #f8fafc;
-          border-bottom: 1px solid #e2e8f0;
-        }
-        .summary-item {
-          display: flex;
-          align-items: center;
-          gap: 0.5rem;
-        }
-        .summary-label { font-size: 0.8rem; color: #64748b; }
-        .summary-value { font-weight: 800; font-size: 1.1rem; }
-
-        .detail-questions { padding: 1.5rem 2rem 2rem; }
-
-        .question-card {
-          border: 1px solid #e2e8f0;
-          border-radius: 12px;
-          padding: 1.25rem;
-          margin-bottom: 1rem;
+        .large-modal { max-width: 850px !important; max-height: 90vh; }
+        
+        .modal-header { padding: var(--space-md) var(--space-xl); border-bottom: 1px solid rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; background: rgba(255, 255, 255, 0.4); }
+        .modal-header h2 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; color: var(--navy-deep); }
+        
+        .icon-btn-close { background: none; border: none; color: #94a3b8; cursor: pointer; transition: 0.2s; padding: 0.5rem; border-radius: 50%; }
+        .icon-btn-close:hover { background: #f1f5f9; color: #020617; }
+        
+        .modal-body { overflow-y: auto; padding: var(--space-xl); }
+        
+        .question-card-premium { background: rgba(255,255,255,0.4); border: 1px solid var(--glass-border); border-radius: var(--radius-lg); padding: var(--space-lg); margin-bottom: 1.5rem; }
+        .question-card-premium.correct { border-left: 6px solid var(--accent); }
+        .question-card-premium.wrong { border-left: 6px solid var(--error); }
+        
+        .q-index-badge { font-size: 0.75rem; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; }
+        .status-tag { padding: 0.25rem 0.6rem; border-radius: 6px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; }
+        .status-tag.correct { background: #dcfce7; color: #15803d; }
+        .status-tag.wrong { background: #fee2e2; color: #b91c1c; }
+        
+        .question-text { font-size: 1.1rem; font-weight: 700; color: var(--navy-deep); margin-bottom: 1.5rem; }
+        
+        .options-list-premium { display: flex; flex-direction: column; gap: 0.75rem; }
+        .opt-row-premium { 
+          padding: 1rem 1.25rem; border-radius: 12px; 
+          background: rgba(255,255,255,0.6); border: 1px solid #e2e8f0; 
+          font-size: 0.95rem; font-weight: 500; color: #475569;
+          display: flex; justify-content: space-between; align-items: center;
           transition: 0.2s;
         }
-        .question-card.correct { border-left: 4px solid #10b981; }
-        .question-card.wrong { border-left: 4px solid #ef4444; }
-
-        .question-num {
-          display: flex;
-          align-items: center;
-          gap: 0.5rem;
-          font-weight: 700;
-          font-size: 0.85rem;
-          color: #475569;
-          margin-bottom: 0.5rem;
-        }
-
-        .question-text {
-          font-size: 1rem;
-          font-weight: 600;
-          margin-bottom: 1rem;
-          color: #0f172a;
-        }
-
-        .options-list { display: flex; flex-direction: column; gap: 0.5rem; }
-
-        .opt-row {
-          display: flex;
-          align-items: center;
-          gap: 0.75rem;
-          padding: 0.6rem 0.75rem;
-          border-radius: 8px;
-          font-size: 0.9rem;
-          color: #475569;
-          background: #f8fafc;
-        }
-
-        .opt-indicator { width: 18px; display: flex; align-items: center; }
-
-        .opt-correct {
-          background: #dcfce7;
-          color: #15803d;
-          font-weight: 600;
-        }
-        .opt-wrong {
-          background: #fee2e2;
-          color: #b91c1c;
-          font-weight: 600;
-        }
-        .opt-right-answer {
-          background: #f0fdf4;
-          border: 1px dashed #86efac;
-          color: #166534;
-        }
-
-        .opt-tag {
-          margin-left: auto;
-          font-size: 0.7rem;
-          font-weight: 700;
-          text-transform: uppercase;
-          letter-spacing: 0.03em;
-        }
-        .correct-tag { color: #15803d; }
-
-        @media print {
-          .btn, .sidebar, .no-print { display: none; }
-          .admin-main { margin-left: 0; }
-        }
+        
+        .opt-indicator { width: 10px; height: 10px; border-radius: 50%; border: 2px solid #cbd5e1; }
+        .opt-indicator.active { background: var(--gold-refined); border-color: var(--gold-refined); box-shadow: 0 0 0 4px var(--gold-glow); }
+        
+        .selected-correct { background: #f0fdf4; border-color: #bbf7d0; color: #15803d; font-weight: 700; }
+        .selected-wrong { background: #fff1f2; border-color: #fecaca; color: #be123c; font-weight: 700; }
+        .correct-not-selected { border: 1px dashed var(--accent); background: rgba(16, 185, 129, 0.05); }
+        
+        .indicator-icon { display: flex; align-items: center; }
+        
+        .modal-footer { padding: 1.5rem 2.5rem; border-top: 1px solid rgba(0,0,0,0.05); text-align: right; background: rgba(255,255,255,0.3); }
+        
+        .avatar-mini { width: 32px; height: 32px; background: var(--navy-light); color: var(--gold-refined); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+        .progress-mini-bg { width: 60px; height: 6px; background: #f1f5f9; border-radius: 99px; overflow: hidden; }
+        .progress-mini-bar { height: 100%; border-radius: 99px; transition: 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+        
+        .pr-6 { padding-right: 1.5rem; }
+        .mb-12 { margin-bottom: 3rem; }
       `}</style>
     </div>
   );

@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { db, Evaluation, Question, Option } from '@/lib/db';
-import { Plus, Trash2, Edit2, FileText, CheckCircle2, ChevronDown, ChevronUp, FileUp, Save } from 'lucide-react';
+import { Plus, Trash2, Edit2, FileText, CheckCircle2, ChevronDown, ChevronUp, FileUp, Save, X } from 'lucide-react';
 
 export default function EvaluationsPage() {
   const [evaluations, setEvaluations] = useState<Evaluation[]>([]);
@@ -187,84 +187,97 @@ export default function EvaluationsPage() {
       </div>
 
       {showModal && (
-        <div className="modal-overlay">
-          <div className="modal-content large-modal animate-reveal">
+        <div className="modal-overlay" onClick={() => setShowModal(false)}>
+          <div className="glass-modal large-modal animate-reveal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h2>{editingEval ? 'Editar Módulo' : 'Nuevo Módulo'}</h2>
-              <button className="icon-btn" onClick={() => setShowModal(false)}><Plus size={24} style={{ transform: 'rotate(45deg)' }} /></button>
+              <div>
+                <h2>{editingEval ? 'Editar Módulo' : 'Nuevo Módulo'}</h2>
+                <p className="text-muted text-xs">Asegúrate de guardar los cambios antes de salir.</p>
+              </div>
+              <button className="icon-btn-close" onClick={() => setShowModal(false)}><X size={24} /></button>
             </div>
             
             <div className="modal-body">
               <div className="tabs-container">
                 <section className="form-section">
                   <h3>Información General</h3>
-                  <div className="form-group">
-                    <label>Título del Módulo</label>
-                    <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ej: Prevención de Lavado 2026" />
+                  <div className="form-group mb-4">
+                    <label className="label-sm">Título del Módulo</label>
+                    <input className="input-premium" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ej: Prevención de Lavado 2026" />
                   </div>
                   <div className="form-group">
-                    <label>Descripción Corta</label>
-                    <textarea className="input" value={description} onChange={(e) => setDescription(e.target.value)} rows={2} />
+                    <label className="label-sm">Descripción Corta</label>
+                    <textarea className="input-premium" value={description} onChange={(e) => setDescription(e.target.value)} rows={2} placeholder="Breve resumen del contenido..." />
                   </div>
                 </section>
 
                 <section className="form-section">
                   <h3>Material de Estudio</h3>
-                  <div className="form-group">
-                    <label>Texto de Estudio (Markdown soportado)</label>
-                    <textarea className="input markdown-editor" value={studyText} onChange={(e) => setStudyText(e.target.value)} placeholder="Escribe el contenido educativo aquí..." rows={6} />
+                  <div className="form-group mb-4">
+                    <label className="label-sm">Texto de Estudio (Markdown)</label>
+                    <textarea className="input-premium markdown-editor" value={studyText} onChange={(e) => setStudyText(e.target.value)} placeholder="Escribe el contenido educativo aquí..." rows={6} />
                   </div>
                   <div className="form-group">
-                    <label>URL de Documento PDF (Opcional)</label>
-                    <div className="flex-row gap-2">
-                       <input className="input" value={pdfUrl} onChange={(e) => setPdfUrl(e.target.value)} placeholder="https://ejemplo.com/archivo.pdf" />
-                       <FileUp size={24} className="text-muted" />
+                    <label className="label-sm">URL de Documento PDF (Opcional)</label>
+                    <div className="flex-row gap-3 align-center">
+                       <input className="input-premium" value={pdfUrl} onChange={(e) => setPdfUrl(e.target.value)} placeholder="https://ejemplo.com/archivo.pdf" />
+                       <div className="icon-box-gold" style={{ width: '42px', height: '42px', minWidth: '42px' }}>
+                        <FileUp size={20} />
+                       </div>
                     </div>
                   </div>
                 </section>
 
                 <section className="form-section integrity-settings">
-                  <h3>Ajustes de Integridad y Aleatoriedad</h3>
+                  <h3>Ajustes de Integridad</h3>
                   <div className="integrity-grid">
-                    <label className="toggle-label">
-                      <input type="checkbox" checked={shuffleQuestions} onChange={(e) => setShuffleQuestions(e.target.checked)} />
-                      <span>Barajar orden de preguntas</span>
-                    </label>
-                    <label className="toggle-label">
-                      <input type="checkbox" checked={shuffleOptions} onChange={(e) => setShuffleOptions(e.target.checked)} />
-                      <span>Barajar opciones (A, B, C)</span>
-                    </label>
-                    <div className="form-group mb-0">
-                      <label>Cantidad de preguntas a mostrar (0 = Todas)</label>
-                      <input type="number" className="input" value={limitQuestions} onChange={(e) => setLimitQuestions(parseInt(e.target.value) || 0)} min="0" max={questions.length} />
-                      <p className="text-muted mt-2" style={{ fontSize: '0.75rem' }}>
-                        De un total de {questions.length} preguntas disponibles.
-                      </p>
+                    <div className="flex-row gap-4 flex-1">
+                      <label className="toggle-label">
+                        <input type="checkbox" checked={shuffleQuestions} onChange={(e) => setShuffleQuestions(e.target.checked)} />
+                        <span>Barajar preguntas</span>
+                      </label>
+                      <label className="toggle-label">
+                        <input type="checkbox" checked={shuffleOptions} onChange={(e) => setShuffleOptions(e.target.checked)} />
+                        <span>Barajar opciones</span>
+                      </label>
+                    </div>
+                    <div className="form-group mb-0 flex-1">
+                      <label className="label-sm">Preguntas a mostrar (0 = Todas)</label>
+                      <input type="number" className="input-premium" value={limitQuestions} onChange={(e) => setLimitQuestions(parseInt(e.target.value) || 0)} min="0" max={questions.length} />
                     </div>
                   </div>
                 </section>
 
-                <section className="form-section">
-                  <div className="flex-row justify-between align-center mb-4">
+                <section className="form-section" style={{ borderBottom: 'none' }}>
+                  <div className="flex-row justify-between align-center mb-6">
                     <h3>Preguntas del Cuestionario</h3>
                     <button className="btn btn-secondary btn-sm" onClick={addQuestion}><Plus size={14} /> Añadir Pregunta</button>
                   </div>
                   
                   <div className="questions-list">
                     {questions.map((q, qIndex) => (
-                      <div key={q.id} className="question-builder-item premium-card">
-                        <div className="flex-row justify-between mb-4">
-                          <span className="q-number">Pregunta {qIndex + 1}</span>
-                          <button className="icon-btn text-error" onClick={() => removeQuestion(q.id)}><Trash2 size={16} /></button>
+                      <div key={q.id} className="question-builder-item">
+                        <div className="flex-row justify-between align-center mb-6">
+                          <div className="flex-row align-center gap-3">
+                            <span className="q-badge">{qIndex + 1}</span>
+                            <span className="q-number">Configuración de Pregunta</span>
+                          </div>
+                          <button className="action-btn text-error" onClick={() => removeQuestion(q.id)} title="Eliminar Pregunta"><Trash2 size={16} /></button>
                         </div>
-                        <input className="input mb-4" value={q.text} onChange={(e) => updateQuestion(q.id, e.target.value)} placeholder="Escribe la pregunta..." />
+                        
+                        <div className="form-group mb-6">
+                          <label className="label-sm">Enunciado</label>
+                          <input className="input-premium" value={q.text} onChange={(e) => updateQuestion(q.id, e.target.value)} placeholder="Escribe la pregunta aquí..." />
+                        </div>
                         
                         <div className="options-grid">
+                          <label className="label-sm">Opciones de Respuesta</label>
                           {q.options.map((o) => (
                             <div key={o.id} className="option-row">
-                              <input className="input input-sm" value={o.text} onChange={(e) => updateOption(q.id, o.id, e.target.value, o.weight)} placeholder="Opción..." />
+                              <input className="input-premium" style={{ fontSize: '0.9rem' }} value={o.text} onChange={(e) => updateOption(q.id, o.id, e.target.value, o.weight)} placeholder="Texto de la opción..." />
                               <select 
-                                className="input input-sm w-auto" 
+                                className="input-premium w-auto" 
+                                style={{ padding: '0.5rem 1rem', fontSize: '0.85rem' }}
                                 value={o.weight} 
                                 onChange={(e) => updateOption(q.id, o.id, o.text, parseFloat(e.target.value))}
                               >
@@ -275,69 +288,178 @@ export default function EvaluationsPage() {
                               <button className="icon-btn text-error" onClick={() => removeOption(q.id, o.id)} title="Quitar Opción"><Trash2 size={14} /></button>
                             </div>
                           ))}
-                          <button className="btn-ghost-sm" onClick={() => addOption(q.id)}><Plus size={14} /> Añadir otra opción</button>
+                          <button className="btn-ghost-sm mt-2" onClick={() => addOption(q.id)}><Plus size={14} /> Nueva Opción</button>
                         </div>
                       </div>
                     ))}
-                    {questions.length === 0 && <p className="text-center text-muted p-8">No hay preguntas en este módulo aún.</p>}
+                    {questions.length === 0 && (
+                      <div className="empty-state">
+                        <FileText size={48} className="mb-4" />
+                        <p>No hay preguntas definidas aún para este módulo.</p>
+                        <button className="btn btn-secondary btn-sm mt-4" onClick={addQuestion}>Crear primera pregunta</button>
+                      </div>
+                    )}
                   </div>
                 </section>
               </div>
             </div>
 
-            <div className="modal-footer">
-              <button className="btn btn-primary" onClick={handleSave}><Save size={18} /> Guardar Módulo Completo</button>
+            <div className="modal-footer flex-row gap-3 justify-end">
+              <button className="btn btn-secondary" style={{ background: '#f1f5f9', color: '#475569', boxShadow: 'none' }} onClick={() => setShowModal(false)}>Cancelar</button>
+              <button className="btn btn-primary shadow-lg" onClick={handleSave}><Save size={18} /> Guardar Módulo Completo</button>
             </div>
           </div>
         </div>
       )}
 
       <style jsx>{`
-        .grid-layout { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 2rem; }
+        .grid-layout { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: var(--space-lg); }
         .eval-desc { font-size: 0.95rem; color: #64748b; margin-top: 1rem; line-height: 1.5; min-height: 3rem; }
         
+        .modal-overlay {
+          position: fixed;
+          top: 0; left: 0; right: 0; bottom: 0;
+          background: rgba(2, 6, 23, 0.7);
+          backdrop-filter: blur(8px);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          z-index: 1000;
+          padding: 1.5rem;
+        }
+
+        .glass-modal {
+          background: var(--glass-bg);
+          backdrop-filter: var(--glass-blur);
+          border: 1px solid var(--glass-border);
+          border-radius: var(--radius-xl);
+          width: 100%;
+          box-shadow: var(--shadow-lg);
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+        }
+
+        .large-modal { max-width: 950px !important; max-height: 94vh; }
+
+        .modal-header {
+          padding: var(--space-md) var(--space-xl);
+          border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          background: rgba(255, 255, 255, 0.4);
+        }
+
+        .modal-header h2 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; color: var(--navy-deep); }
+
+        .icon-btn-close {
+          background: none;
+          border: none;
+          color: #94a3b8;
+          cursor: pointer;
+          transition: 0.2s;
+          padding: 0.5rem;
+          border-radius: 50%;
+        }
+        .icon-btn-close:hover { background: #f1f5f9; color: #020617; }
+
+        .modal-body { overflow-y: auto; padding: var(--space-xl); }
+        .form-section { margin-bottom: var(--space-xl); border-bottom: 1px solid rgba(0,0,0,0.05); padding-bottom: var(--space-xl); }
+        .form-section h3 { margin-bottom: var(--space-md); font-size: 1.1rem; font-weight: 800; color: var(--navy-deep); display: flex; align-items: center; gap: 0.5rem; }
+        
+        .label-sm { font-size: 0.75rem; font-weight: 800; color: #64748b; margin-bottom: 0.5rem; display: block; text-transform: uppercase; letter-spacing: 0.05em; }
+
+        .input-premium {
+          width: 100%;
+          padding: 0.875rem 1.25rem;
+          background: rgba(255, 255, 255, 0.8);
+          border: 1px solid #e2e8f0;
+          border-radius: var(--radius-md);
+          font-family: inherit;
+          font-size: 0.95rem;
+          transition: 0.2s;
+        }
+        .input-premium:focus {
+          outline: none;
+          border-color: var(--gold-refined);
+          box-shadow: 0 0 0 3px rgba(197, 160, 46, 0.15);
+          background: white;
+        }
+
         .status-pill-premium {
           padding: 0.4rem 0.75rem;
           background: #f1f5f9;
-          border-radius: 8px;
-          font-size: 0.75rem;
-          font-weight: 700;
+          border-radius: 99px;
+          font-size: 0.7rem;
+          font-weight: 800;
           color: #94a3b8;
           transition: 0.3s;
+          text-transform: uppercase;
+          letter-spacing: 0.02em;
         }
-        .status-pill-premium.active {
-          background: var(--gold-glow);
-          color: var(--gold-refined);
+        .status-pill-premium.active { background: var(--gold-glow); color: var(--gold-refined); border: 1px solid rgba(197, 160, 46, 0.2); }
+
+        .question-builder-item { 
+          background: rgba(255,255,255,0.4); 
+          border: 1px solid var(--glass-border); 
+          margin-bottom: var(--space-md); 
+          border-radius: var(--radius-lg); 
+          padding: var(--space-lg);
+          transition: 0.3s;
+        }
+        .question-builder-item:hover {
+          border-color: var(--gold-refined);
+          background: rgba(255,255,255,0.6);
+          box-shadow: var(--shadow-md);
         }
 
-        .mt-6 { margin-top: 1.5rem; }
+        .q-badge {
+          background: var(--navy-deep);
+          color: white;
+          width: 24px; height: 24px;
+          border-radius: 6px;
+          display: flex; align-items: center; justify-content: center;
+          font-size: 0.75rem; font-weight: 800;
+        }
+        .q-number { font-weight: 800; color: var(--navy-deep); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.02em; }
         
-        .large-modal { max-width: 900px !important; width: 95%; max-height: 90vh; display: flex; flex-direction: column; }
-        .modal-body { overflow-y: auto; padding: 1.5rem; }
-        .form-section { margin-bottom: 2.5rem; border-bottom: 1px solid rgba(0,0,0,0.05); padding-bottom: 2rem; }
-        .form-section:last-child { border: none; }
-        .form-group { margin-bottom: 1rem; }
-        .form-group label { display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.5rem; color: #64748b; }
+        .options-grid { display: grid; gap: 0.75rem; margin-top: 1rem; }
+        .option-row { display: grid; grid-template-columns: 1fr auto auto; gap: 0.75rem; align-items: center; }
         
-        .markdown-editor { font-family: 'Courier New', Courier, monospace; }
+        .btn-ghost-sm { background: none; border: 1px dashed #cbd5e1; color: #64748b; padding: 0.6rem; border-radius: 10px; font-size: 0.8rem; font-weight: 700; cursor: pointer; transition: 0.2s; }
+        .btn-ghost-sm:hover { border-color: var(--gold-refined); color: var(--gold-refined); background: var(--gold-glow); }
         
-        .question-builder-item { background: rgba(255,255,255,0.5); border: 1px dashed rgba(0,0,0,0.1); margin-bottom: 1.5rem; }
-        .q-number { font-weight: 800; color: var(--secondary); font-size: 0.8rem; text-transform: uppercase; }
-        .options-grid { display: grid; gap: 0.75rem; }
-        .option-row { display: grid; grid-template-columns: 1fr auto auto; gap: 0.5rem; align-items: center; }
+        .modal-footer { padding: var(--space-md) var(--space-xl); border-top: 1px solid rgba(0,0,0,0.05); text-align: right; background: rgba(255,255,255,0.3); }
         
-        .btn-ghost-sm { background: none; border: 1px dashed var(--gold-refined); color: var(--gold-refined); padding: 0.5rem; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; transition: 0.2s; }
-        .btn-ghost-sm:hover { background: var(--gold-glow); }
+        .integrity-settings { 
+          background: linear-gradient(to right, rgba(15, 23, 42, 0.03), transparent); 
+          padding: var(--space-lg); 
+          border-radius: var(--radius-lg); 
+          border: 1px solid var(--glass-border); 
+        }
+        .integrity-grid { display: flex; flex-wrap: wrap; gap: var(--space-xl); align-items: flex-end; }
+        .toggle-label { display: flex; align-items: center; gap: 0.75rem; cursor: pointer; font-size: 0.95rem; font-weight: 600; color: #334155; }
+        .toggle-label input { width: 1.25rem; height: 1.25rem; accent-color: var(--gold-refined); }
         
-        .input-sm { padding: 0.5rem 0.75rem; font-size: 0.9rem; }
-        .btn-sm { padding: 0.4rem 0.8rem; font-size: 0.8rem; }
-        
-        .modal-footer { padding: 1.5rem; border-top: 1px solid rgba(0,0,0,0.05); text-align: right; }
-        .integrity-settings { background: rgba(15, 23, 42, 0.03); padding: 1.5rem; border-radius: 12px; }
-        .integrity-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; align-items: flex-end; }
-        .toggle-label { display: flex; align-items: center; gap: 0.75rem; cursor: pointer; font-size: 0.9rem; font-weight: 500; }
-        .toggle-label input { width: 1.2rem; height: 1.2rem; accent-color: var(--gold-refined); }
-        .mb-0 { margin-bottom: 0; }
+        .empty-state {
+          padding: var(--space-xl);
+          display: flex; flex-direction: column; align-items: center;
+          color: #94a3b8;
+          background: rgba(0,0,0,0.02);
+          border-radius: var(--radius-lg);
+          border: 2px dashed #e2e8f0;
+        }
+
+        .mb-0 { margin-bottom: 0px !important; }
+        .mb-4 { margin-bottom: var(--space-sm); }
+        .mb-6 { margin-bottom: var(--space-md); }
+        .mt-2 { margin-top: 0.5rem; }
+        .mt-4 { margin-top: 1rem; }
+        .flex-1 { flex: 1; }
+        .text-xs { font-size: 0.75rem; }
+        .shadow-lg { box-shadow: var(--shadow-lg); }
+
       `}</style>
     </div>
   );

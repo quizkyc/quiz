@@ -22,7 +22,7 @@ export default function AdminLayout({
         .admin-main {
           flex: 1;
           margin-left: 260px;
-          padding: 2.5rem;
+          padding: var(--space-page);
           background: var(--background);
         }
 

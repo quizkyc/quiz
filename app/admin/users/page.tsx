@@ -80,7 +80,7 @@ export default function UsersPage() {
 
   return (
     <div className="animate-fade-in">
-      <div className="flex-row justify-between align-center">
+      <div className="flex-row justify-between align-center mb-12">
         <h1>Gestión de Usuarios</h1>
         <button className="btn btn-secondary" onClick={() => setIsModalOpen(true)}>
           <Plus size={18} /> Nuevo Usuario
@@ -128,69 +128,79 @@ export default function UsersPage() {
       </div>
 
       {isModalOpen && (
-        <div className="modal-overlay">
-          <div className="modal-content premium-card">
+        <div className="modal-overlay" onClick={closeModal}>
+          <div className="glass-modal animate-reveal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h3>{editingUser ? 'Editar Usuario' : 'Nuevo Usuario'}</h3>
-              <button onClick={closeModal}><X size={20} /></button>
+              <div>
+                <h2>{editingUser ? 'Editar Usuario' : 'Nuevo Usuario'}</h2>
+                <p className="text-muted text-xs">Define los accesos y sucursal del colaborador.</p>
+              </div>
+              <button className="icon-btn-close" onClick={closeModal}><X size={24} /></button>
             </div>
-            <form onSubmit={handleSave} className="flex-column gap-4">
-              <div className="flex-column gap-2">
-                <label className="text-muted">Nombre Completo</label>
+            <form onSubmit={handleSave} className="modal-body flex-column gap-4">
+              <div>
+                <label className="label-sm">Nombre Completo</label>
                 <input 
-                  className="input" 
+                  className="input-premium" 
                   value={formData.fullName} 
                   onChange={(e) => setFormData({...formData, fullName: e.target.value})}
                   required 
+                  placeholder="Ej: Juan Pérez"
                 />
               </div>
-              <div className="flex-column gap-2">
-                <label className="text-muted">Nombre de Usuario</label>
-                <input 
-                  className="input" 
-                  value={formData.username} 
-                  onChange={(e) => setFormData({...formData, username: e.target.value})}
-                  required 
-                />
+              <div className="flex-row gap-3">
+                <div className="flex-1">
+                  <label className="label-sm">Nombre de Usuario</label>
+                  <input 
+                    className="input-premium" 
+                    value={formData.username} 
+                    onChange={(e) => setFormData({...formData, username: e.target.value})}
+                    required 
+                    placeholder="jperez"
+                  />
+                </div>
+                <div className="flex-1">
+                  <label className="label-sm">Contraseña</label>
+                  <input 
+                    type="password"
+                    className="input-premium" 
+                    value={formData.password} 
+                    onChange={(e) => setFormData({...formData, password: e.target.value})}
+                    required 
+                    placeholder="••••••••"
+                  />
+                </div>
               </div>
-              <div className="flex-column gap-2">
-                <label className="text-muted">Contraseña</label>
-                <input 
-                  type="password"
-                  className="input" 
-                  value={formData.password} 
-                  onChange={(e) => setFormData({...formData, password: e.target.value})}
-                  required 
-                />
+              <div className="flex-row gap-3">
+                <div className="flex-1">
+                  <label className="label-sm">Rol</label>
+                  <select 
+                    className="input-premium" 
+                    value={formData.role} 
+                    onChange={(e) => setFormData({...formData, role: e.target.value})}
+                  >
+                    <option value="user">Operador</option>
+                    <option value="admin">Administrador</option>
+                  </select>
+                </div>
+                <div className="flex-1">
+                  <label className="label-sm">Sucursal</label>
+                  <select 
+                    className="input-premium" 
+                    value={formData.branchId} 
+                    onChange={(e) => setFormData({...formData, branchId: e.target.value})}
+                    required={formData.role === 'user'}
+                  >
+                    <option value="">Selección...</option>
+                    {branches.map(b => (
+                      <option key={b.id} value={b.id}>{b.name}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
-              <div className="flex-column gap-2">
-                <label className="text-muted">Rol</label>
-                <select 
-                  className="input" 
-                  value={formData.role} 
-                  onChange={(e) => setFormData({...formData, role: e.target.value})}
-                >
-                  <option value="user">Operador</option>
-                  <option value="admin">Administrador</option>
-                </select>
-              </div>
-              <div className="flex-column gap-2">
-                <label className="text-muted">Sucursal</label>
-                <select 
-                  className="input" 
-                  value={formData.branchId} 
-                  onChange={(e) => setFormData({...formData, branchId: e.target.value})}
-                  required={formData.role === 'user'}
-                >
-                  <option value="">Seleccione una sucursal...</option>
-                  {branches.map(b => (
-                    <option key={b.id} value={b.id}>{b.name}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="modal-footer flex-row gap-2">
-                <button type="button" className="btn w-full" onClick={closeModal}>Cancelar</button>
-                <button type="submit" className="btn btn-secondary w-full">Guardar</button>
+              <div className="flex-row gap-2 mt-4">
+                <button type="button" className="btn btn-secondary w-full" onClick={closeModal}>Cancelar</button>
+                <button type="submit" className="btn btn-primary w-full shadow-lg">Guardar Usuario</button>
               </div>
             </form>
           </div>
@@ -224,15 +234,70 @@ export default function UsersPage() {
         .modal-overlay {
           position: fixed;
           top: 0; left: 0; right: 0; bottom: 0;
-          background: rgba(0,0,0,0.5);
-          display: flex; align-items: center; justify-content: center;
+          background: rgba(15, 23, 42, 0.65);
+          backdrop-filter: blur(8px);
+          display: flex;
+          align-items: center; justify-content: center;
           z-index: 1000;
-          backdrop-filter: blur(4px);
+          padding: 1.5rem;
         }
-        .modal-content { width: 450px; padding: 2rem; margin-bottom: 0; }
-        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
-        .modal-header button { background: none; border: none; cursor: pointer; color: #64748b; }
-        .modal-footer { margin-top: 1rem; }
+
+        .glass-modal {
+          background: rgba(255, 255, 255, 0.85);
+          backdrop-filter: blur(12px);
+          border: 1px solid rgba(255, 255, 255, 0.3);
+          border-radius: 20px;
+          width: 100%;
+          max-width: 500px;
+          box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+          overflow: hidden;
+        }
+
+        .modal-header {
+          padding: 1.5rem 2rem;
+          border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          background: rgba(255, 255, 255, 0.5);
+        }
+
+        .modal-header h2 { margin: 0; font-size: 1.25rem; color: var(--navy-deep); }
+
+        .icon-btn-close {
+          background: none;
+          border: none;
+          color: #94a3b8;
+          cursor: pointer;
+          transition: 0.2s;
+          padding: 0.5rem;
+          border-radius: 50%;
+        }
+        .icon-btn-close:hover { background: #f1f5f9; color: #020617; }
+
+        .modal-body { padding: var(--space-xl); }
+        .label-sm { font-size: 0.8rem; font-weight: 700; color: #64748b; margin-bottom: var(--space-xs); display: block; text-transform: uppercase; letter-spacing: 0.05em; }
+
+        .input-premium {
+          width: 100%;
+          padding: 0.875rem 1.25rem;
+          background: rgba(255, 255, 255, 0.8);
+          border: 1px solid #e2e8f0;
+          border-radius: 10px;
+          font-family: inherit;
+          font-size: 0.95rem;
+          transition: 0.2s;
+        }
+        .input-premium:focus {
+          outline: none;
+          border-color: var(--secondary);
+          box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15);
+          background: white;
+        }
+
+        .mb-4 { margin-bottom: var(--space-md); }
+        .mt-4 { margin-top: var(--space-md); }
+        .shadow-lg { box-shadow: var(--shadow-lg); }
       `}</style>
     </div>
   );

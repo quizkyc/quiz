@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { db, Branch } from '@/lib/db';
-import { Plus, Trash2, Edit2, MapPin, Building2, Save } from 'lucide-react';
+import { Plus, Trash2, Edit2, MapPin, Building2, Save, X } from 'lucide-react';
 
 export default function BranchesPage() {
   const [branches, setBranches] = useState<Branch[]>([]);
@@ -57,7 +57,7 @@ export default function BranchesPage() {
 
   return (
     <div className="animate-reveal">
-      <div className="flex-row justify-between align-center mb-8">
+      <div className="flex-row justify-between align-center mb-12">
         <div>
           <h1>Gestión de Sucursales</h1>
           <p className="text-muted">Administra los puntos de atención de la Casa de Cambio.</p>
@@ -92,24 +92,27 @@ export default function BranchesPage() {
       </div>
 
       {showModal && (
-        <div className="modal-overlay">
-          <div className="modal-content animate-reveal">
+        <div className="modal-overlay" onClick={() => setShowModal(false)}>
+          <div className="glass-modal animate-reveal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h2>{editingBranch ? 'Editar Sucursal' : 'Nueva Sucursal'}</h2>
-              <button className="icon-btn" onClick={() => setShowModal(false)}><Plus size={24} style={{ transform: 'rotate(45deg)' }} /></button>
+              <button className="icon-btn-close" onClick={() => setShowModal(false)}><X size={24} /></button>
             </div>
             <div className="modal-body">
-              <div className="form-group">
-                <label>Nombre de la Sucursal</label>
-                <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej: Sucursal Centro" />
+              <div className="form-group mb-4">
+                <label className="label-sm">Nombre de la Sucursal</label>
+                <input className="input-premium" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej: Sucursal Centro" />
               </div>
-              <div className="form-group">
-                <label>Ubicación / Dirección</label>
-                <input className="input" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Ej: Montevideo, Av. 18 de Julio" />
+              <div className="form-group mb-6">
+                <label className="label-sm">Ubicación / Dirección</label>
+                <input className="input-premium" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Ej: Montevideo, Av. 18 de Julio" />
               </div>
-            </div>
-            <div className="modal-footer">
-              <button className="btn btn-primary w-full" onClick={handleSave}><Save size={18} /> Guardar Cambios</button>
+              <div className="flex-row gap-2 mt-4">
+                <button className="btn btn-secondary w-full" onClick={() => setShowModal(false)}>Cancelar</button>
+                <button className="btn btn-primary w-full shadow-lg" onClick={handleSave}>
+                  <Save size={18} /> {editingBranch ? 'Actualizar' : 'Crear'}
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -118,9 +121,75 @@ export default function BranchesPage() {
       <style jsx>{`
         .grid-layout { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem; }
         .icon-box-navy { background: var(--navy-deep); color: var(--gold-refined); padding: 0.75rem; border-radius: 12px; }
-        .modal-content { max-width: 450px; }
-        .modal-body { padding: 1.5rem; }
-        .modal-footer { padding: 1.5rem; border-top: 1px solid rgba(0,0,0,0.05); }
+        
+        .modal-overlay {
+          position: fixed;
+          top: 0; left: 0; right: 0; bottom: 0;
+          background: rgba(15, 23, 42, 0.65);
+          backdrop-filter: blur(8px);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          z-index: 1000;
+          padding: 1.5rem;
+        }
+
+        .glass-modal {
+          background: rgba(255, 255, 255, 0.85);
+          backdrop-filter: blur(12px);
+          border: 1px solid rgba(255, 255, 255, 0.3);
+          border-radius: 20px;
+          width: 100%;
+          max-width: 450px;
+          box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+          overflow: hidden;
+        }
+
+        .modal-header {
+          padding: 1.5rem 2rem;
+          border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          background: rgba(255, 255, 255, 0.5);
+        }
+
+        .modal-header h2 { margin: 0; font-size: 1.25rem; color: var(--navy-deep); }
+
+        .icon-btn-close {
+          background: none;
+          border: none;
+          color: #94a3b8;
+          cursor: pointer;
+          transition: 0.2s;
+          padding: 0.5rem;
+          border-radius: 50%;
+        }
+        .icon-btn-close:hover { background: #f1f5f9; color: #020617; }
+
+        .modal-body { padding: var(--space-xl); }
+        .label-sm { font-size: 0.8rem; font-weight: 700; color: #64748b; margin-bottom: var(--space-xs); display: block; text-transform: uppercase; letter-spacing: 0.05em; }
+
+        .input-premium {
+          width: 100%;
+          padding: 0.875rem 1.25rem;
+          background: rgba(255, 255, 255, 0.8);
+          border: 1px solid #e2e8f0;
+          border-radius: 10px;
+          font-family: inherit;
+          font-size: 1rem;
+          transition: 0.2s;
+        }
+        .input-premium:focus {
+          outline: none;
+          border-color: var(--secondary);
+          box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15);
+          background: white;
+        }
+
+        .mb-4 { margin-bottom: var(--space-md); }
+        .mb-6 { margin-bottom: var(--space-lg); }
+        .mt-4 { margin-top: var(--space-md); }
       `}</style>
     </div>
   );
