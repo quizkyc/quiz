@@ -59,13 +59,29 @@ export default function StudyPage() {
               </div>
             </div>
 
-            {evaluation.pdfUrl && (
+            {evaluation.materials && evaluation.materials.length > 0 && (
               <div className="premium-card mt-4 pdf-alert bg-secondary text-primary">
-                <h4><FileText size={18} /> Documento Adjunto</h4>
-                <p>Este módulo incluye un anexo técnico oficial.</p>
-                <a href={evaluation.pdfUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary w-full mt-2">
-                  <ExternalLink size={16} /> Ver PDF Oficial
-                </a>
+                <h4><FileText size={18} /> Materiales del Curso</h4>
+                <p className="text-xs mb-3">Este módulo incluye documentos técnicos oficiales.</p>
+                <div className="flex-column gap-2">
+                  {evaluation.materials.map((mat, idx) => (
+                    <button 
+                      key={idx} 
+                      className="btn btn-primary w-full text-xs flex-row justify-between align-center"
+                      onClick={() => {
+                        const link = document.createElement('a');
+                        link.href = mat.data;
+                        link.download = mat.name;
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                      }}
+                    >
+                      <span className="truncate" style={{ maxWidth: '180px' }}>{mat.name}</span>
+                      <ExternalLink size={14} />
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
           </aside>
