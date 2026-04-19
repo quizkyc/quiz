@@ -15,6 +15,8 @@ function QuizContent() {
   const [finalScore, setFinalScore] = useState(0);
   const [attemptId, setAttemptId] = useState('');
   const [showCertificate, setShowCertificate] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -77,9 +79,14 @@ function QuizContent() {
       }
 
       setQuestions(finalQuestions);
+      setIsLoading(false);
     };
 
-    initQuiz();
+    initQuiz().catch(err => {
+      console.error(err);
+      setError("Error al cargar el cuestionario");
+      setIsLoading(false);
+    });
   }, [router, searchParams]);
 
   const handleSelect = (questionId: string, optionId: string) => {
@@ -122,8 +129,17 @@ function QuizContent() {
     setIsFinished(true);
   };
 
-  if (!user || questions.length === 0) return <div>Cargando...</div>;
-
+  if (isLoading) return <div className="p-20 text-center">Cargando cuestionario...</div>;
+  if (error) return <div className="p-20 text-center text-error">{error}</div>;
+  if (!user || questions.length === 0) {
+    return (
+      <div className="p-20 text-center">
+        <h2>No hay preguntas disponibles</h2>
+        <p className="text-muted mb-4">Este módulo aún no tiene preguntas asignadas por el administrador.</p>
+        <button className="btn btn-primary" onClick={() => router.push('/dashboard')}>Volver al Dashboard</button>
+      </div>
+    );
+  }
   const currentQuestion = questions[currentIndex];
   const progress = ((currentIndex + 1) / questions.length) * 100;
 
