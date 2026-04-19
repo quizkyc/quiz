@@ -169,17 +169,7 @@ export const db = {
       .order('created_at');
     
     if (error || !data || data.length === 0) {
-      return [{
-        id: 'eval-1',
-        title: 'Módulo General de Cumplimiento',
-        description: 'Conceptos fundamentales de prevención de lavado de activos en Uruguay.',
-        studyText: `## Introducción al Cumplimiento Normativo...`,
-        questions: await db.getQuestions(),
-        shuffleQuestions: true,
-        shuffleOptions: true,
-        limitQuestions: 10,
-        createdAt: new Date().toISOString()
-      }];
+      return [];
     }
 
     return data.map(d => ({
