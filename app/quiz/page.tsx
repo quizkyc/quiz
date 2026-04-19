@@ -2,7 +2,7 @@
 import { useState, useEffect, Suspense } from 'react';
 import { db, Question, User, Evaluation } from '@/lib/db';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { CheckCircle2, ChevronRight, LogOut, History, User as UserIcon, Download, Printer, Award } from 'lucide-react';
+import { CheckCircle2, ChevronRight, LogOut, History, User as UserIcon, Download, Printer, Award, ShieldCheck } from 'lucide-react';
 import Certificate from '@/components/Certificate';
 
 function QuizContent() {
@@ -17,6 +17,7 @@ function QuizContent() {
   const [showCertificate, setShowCertificate] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [alreadyPassed, setAlreadyPassed] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -44,6 +45,16 @@ function QuizContent() {
       const evalData = await db.getEvaluation(quizId);
       if (!evalData) {
         router.push('/dashboard');
+        return;
+      }
+
+      // Check if user already passed this quiz
+      const passed = await db.hasPassedQuiz(currentUser.id, quizId);
+      if (passed) {
+        setUser(currentUser);
+        setEvaluation(evalData);
+        setAlreadyPassed(true);
+        setIsLoading(false);
         return;
       }
 
@@ -131,11 +142,28 @@ function QuizContent() {
 
   if (isLoading) return <div className="p-20 text-center">Cargando cuestionario...</div>;
   if (error) return <div className="p-20 text-center text-error">{error}</div>;
+
+  if (alreadyPassed) {
+    return (
+      <div style={{ maxWidth: 600, margin: '0 auto', padding: '4rem 2rem', textAlign: 'center' }}>
+        <div className="premium-card" style={{ padding: '3rem' }}>
+          <ShieldCheck size={64} style={{ color: '#10b981', marginBottom: '1.5rem' }} />
+          <h1>Módulo Ya Aprobado</h1>
+          <p className="text-muted" style={{ margin: '1rem 0 2rem' }}>
+            Ya completaste exitosamente la evaluación <strong>{evaluation?.title}</strong>. 
+            Solo el administrador puede autorizar un nuevo intento.
+          </p>
+          <button className="btn btn-primary" onClick={() => router.push('/dashboard')}>Volver al Dashboard</button>
+        </div>
+      </div>
+    );
+  }
+
   if (!user || questions.length === 0) {
     return (
-      <div className="p-20 text-center">
+      <div style={{ maxWidth: 600, margin: '0 auto', padding: '4rem 2rem', textAlign: 'center' }}>
         <h2>No hay preguntas disponibles</h2>
-        <p className="text-muted mb-4">Este módulo aún no tiene preguntas asignadas por el administrador.</p>
+        <p className="text-muted" style={{ marginBottom: '1rem' }}>Este módulo aún no tiene preguntas asignadas por el administrador.</p>
         <button className="btn btn-primary" onClick={() => router.push('/dashboard')}>Volver al Dashboard</button>
       </div>
     );
@@ -225,7 +253,9 @@ function QuizContent() {
               className={`option-btn ${selectedOptions[currentQuestion.id] === option.id ? 'selected' : ''}`}
               onClick={() => handleSelect(currentQuestion.id, option.id)}
             >
-              <div className="radio-circle"></div>
+              <div className="radio-circle">
+                {selectedOptions[currentQuestion.id] === option.id && <div className="radio-dot"></div>}
+              </div>
               <span>{option.text}</span>
             </button>
           ))}
@@ -313,15 +343,16 @@ function QuizContent() {
           border-radius: 50%;
           flex-shrink: 0;
           position: relative;
+          display: flex;
+          align-items: center;
+          justify-content: center;
         }
 
         .option-btn.selected .radio-circle { border-color: var(--secondary); }
-        .option-btn.selected .radio-circle::after {
-          content: '';
-          position: absolute;
-          top: 50%; left: 50%;
-          transform: translate(-50%, -50%);
-          width: 12px; height: 12px;
+
+        .radio-dot {
+          width: 12px;
+          height: 12px;
           background: var(--secondary);
           border-radius: 50%;
         }

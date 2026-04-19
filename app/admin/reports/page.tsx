@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { db, Attempt, User } from '@/lib/db';
-import { Download, Calendar, ArrowRight, Printer } from 'lucide-react';
+import { Download, Calendar, ArrowRight, Printer, RotateCcw } from 'lucide-react';
 import Certificate from '@/components/Certificate';
 
 export default function ReportsPage() {
@@ -27,6 +27,13 @@ export default function ReportsPage() {
     window.addEventListener('storage', handleStorageChange);
     return () => window.removeEventListener('storage', handleStorageChange);
   }, []);
+
+  const handleReset = async (userId: string, quizId: string, userName: string) => {
+    if (confirm(`¿Autorizar a ${userName} a volver a realizar la evaluación? Esto eliminará todos sus intentos anteriores para este módulo.`)) {
+      await db.resetQuizForUser(userId, quizId);
+      await fetchReports();
+    }
+  };
 
   const getUserName = (userId: string) => {
     return users.find(u => u.id === userId)?.fullName || 'Usuario Desconocido';
@@ -109,16 +116,26 @@ export default function ReportsPage() {
                       {attempt.score >= 70 ? 'Certificado' : 'No Aprobado'}
                     </span>
                     {attempt.score >= 70 && (
-                      <button 
-                        className="action-btn no-print" 
-                        title="Ver Certificado" 
-                        onClick={() => {
-                          setSelectedAttempt(attempt);
-                          setTimeout(() => window.print(), 100);
-                        }}
-                      >
-                        <Printer size={16} />
-                      </button>
+                      <div className="flex-row gap-2">
+                        <button 
+                          className="action-btn no-print" 
+                          title="Ver Certificado" 
+                          onClick={() => {
+                            setSelectedAttempt(attempt);
+                            setTimeout(() => window.print(), 100);
+                          }}
+                        >
+                          <Printer size={16} />
+                        </button>
+                        <button 
+                          className="action-btn no-print" 
+                          title="Autorizar Re-examen" 
+                          style={{ color: '#f59e0b' }}
+                          onClick={() => handleReset(attempt.userId, attempt.quizId, getUserName(attempt.userId))}
+                        >
+                          <RotateCcw size={16} />
+                        </button>
+                      </div>
                     )}
                   </div>
                 </td>

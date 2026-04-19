@@ -315,5 +315,27 @@ export const db = {
 
   deleteBranch: async (id: string) => {
     await supabase.from('branches').delete().eq('id', id);
+  },
+
+  // Quiz pass check
+  hasPassedQuiz: async (userId: string, quizId: string): Promise<boolean> => {
+    const { data, error } = await supabase
+      .from('attempts')
+      .select('id, score')
+      .eq('user_id', userId)
+      .eq('quiz_id', quizId)
+      .gte('score', 70)
+      .limit(1);
+    
+    if (error || !data) return false;
+    return data.length > 0;
+  },
+
+  resetQuizForUser: async (userId: string, quizId: string) => {
+    await supabase
+      .from('attempts')
+      .delete()
+      .eq('user_id', userId)
+      .eq('quiz_id', quizId);
   }
 };
