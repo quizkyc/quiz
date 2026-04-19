@@ -15,8 +15,8 @@ export default function SettingsPage() {
   const fetchData = async () => {
     const settings = await db.getSettings();
     setIsEnabled(settings.isEnabled);
-    setCompanyName(settings.companyName);
-    setCompanyLogo(settings.companyLogo);
+    setCompanyName(settings.companyName || '');
+    setCompanyLogo(settings.companyLogo || '');
     const allUsers = await db.getUsers();
     setUsers(allUsers.filter(u => u.role === 'user'));
     const auths = await db.getAuthorizations();
