@@ -9,6 +9,13 @@ export interface User {
   password?: string;
   fullName: string;
   role: 'admin' | 'user';
+  branchId?: string;
+}
+
+export interface Branch {
+  id: string;
+  name: string;
+  location: string;
 }
 
 export interface Option {
@@ -66,7 +73,8 @@ export const db = {
         id: data.id,
         username: data.username,
         fullName: data.full_name,
-        role: data.role as 'admin' | 'user'
+        role: data.role as 'admin' | 'user',
+        branchId: data.branch_id
       };
       if (!isServer) localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(user));
       return user;
@@ -96,7 +104,8 @@ export const db = {
       id: d.id,
       username: d.username,
       fullName: d.full_name,
-      role: d.role as 'admin' | 'user'
+      role: d.role as 'admin' | 'user',
+      branchId: d.branch_id
     }));
   },
 
@@ -105,7 +114,8 @@ export const db = {
       username: user.username,
       password: user.password || '123',
       full_name: user.fullName,
-      role: user.role
+      role: user.role,
+      branch_id: user.branchId
     };
 
     if (user.id.length > 20) {
@@ -283,5 +293,37 @@ export const db = {
 
   isUserAuthorized: async (userId: string): Promise<boolean> => {
     return true; 
+  },
+
+  // Branches
+  getBranches: async (): Promise<Branch[]> => {
+    const { data, error } = await supabase
+      .from('branches')
+      .select('*')
+      .order('name');
+    
+    if (error) return [];
+    return data.map(d => ({
+      id: d.id,
+      name: d.name,
+      location: d.location
+    }));
+  },
+
+  saveBranch: async (branch: Branch) => {
+    const upsertData = {
+      name: branch.name,
+      location: branch.location
+    };
+
+    if (branch.id.length > 20) {
+      await supabase.from('branches').update(upsertData).eq('id', branch.id);
+    } else {
+      await supabase.from('branches').insert([upsertData]);
+    }
+  },
+
+  deleteBranch: async (id: string) => {
+    await supabase.from('branches').delete().eq('id', id);
   }
 };

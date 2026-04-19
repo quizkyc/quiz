@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Users, BookOpen, BarChart3, LogOut, ShieldCheck, Settings } from 'lucide-react';
+import { Users, BookOpen, BarChart3, LogOut, ShieldCheck, Settings, Building2 } from 'lucide-react';
 import { db } from '@/lib/db';
 import { useRouter } from 'next/navigation';
 
@@ -16,6 +16,7 @@ export default function Sidebar() {
 
   const navItems = [
     { name: 'Usuarios', href: '/admin/users', icon: Users },
+    { name: 'Sucursales', href: '/admin/branches', icon: Building2 },
     { name: 'Evaluaciones', href: '/admin/evaluations', icon: BookOpen },
     { name: 'Reportes', href: '/admin/reports', icon: BarChart3 },
     { name: 'Configuración', href: '/admin/settings', icon: Settings },

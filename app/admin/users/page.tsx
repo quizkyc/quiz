@@ -1,23 +1,34 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { db, User } from '@/lib/db';
+import { db, User, Branch } from '@/lib/db';
 import { Plus, Edit2, Trash2, X } from 'lucide-react';
 
 export default function UsersPage() {
   const [users, setUsers] = useState<User[]>([]);
+  const [branches, setBranches] = useState<Branch[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
-  const [formData, setFormData] = useState({ username: '', password: '', fullName: '', role: 'user' });
+  const [formData, setFormData] = useState({ 
+    username: '', 
+    password: '', 
+    fullName: '', 
+    role: 'user', 
+    branchId: '' 
+  });
 
-  const fetchUsers = async () => {
-    const data = await db.getUsers();
-    setUsers(data);
+  const fetchData = async () => {
+    const [usersData, branchesData] = await Promise.all([
+      db.getUsers(),
+      db.getBranches()
+    ]);
+    setUsers(usersData);
+    setBranches(branchesData);
   };
 
   useEffect(() => {
-    fetchUsers();
+    fetchData();
 
-    const handleStorageChange = () => fetchUsers();
+    const handleStorageChange = () => fetchData();
     window.addEventListener('storage', handleStorageChange);
     return () => window.removeEventListener('storage', handleStorageChange);
   }, []);
@@ -29,30 +40,42 @@ export default function UsersPage() {
       username: formData.username,
       password: formData.password,
       fullName: formData.fullName,
-      role: formData.role as 'admin' | 'user'
+      role: formData.role as 'admin' | 'user',
+      branchId: formData.branchId || undefined
     };
     await db.saveUser(newUser);
-    await fetchUsers();
+    await fetchData();
     closeModal();
   };
 
   const handleEdit = (user: User) => {
     setEditingUser(user);
-    setFormData({ username: user.username, password: user.password || '', fullName: user.fullName, role: user.role });
+    setFormData({ 
+      username: user.username, 
+      password: user.password || '', 
+      fullName: user.fullName, 
+      role: user.role,
+      branchId: user.branchId || ''
+    });
     setIsModalOpen(true);
   };
 
   const handleDelete = async (id: string) => {
     if (confirm('¿Estás seguro de eliminar este usuario?')) {
       await db.deleteUser(id);
-      await fetchUsers();
+      await fetchData();
     }
   };
 
   const closeModal = () => {
     setIsModalOpen(false);
     setEditingUser(null);
-    setFormData({ username: '', password: '', fullName: '', role: 'user' });
+    setFormData({ username: '', password: '', fullName: '', role: 'user', branchId: '' });
+  };
+
+  const getBranchName = (id?: string) => {
+    if (!id) return 'N/A';
+    return branches.find(b => b.id === id)?.name || 'Sucursal eliminada';
   };
 
   return (
@@ -70,6 +93,7 @@ export default function UsersPage() {
             <tr>
               <th>Nombre Completo</th>
               <th>Usuario</th>
+              <th>Sucursal</th>
               <th>Rol</th>
               <th>Acciones</th>
             </tr>
@@ -79,6 +103,11 @@ export default function UsersPage() {
               <tr key={user.id}>
                 <td>{user.fullName}</td>
                 <td>{user.username}</td>
+                <td>
+                  <span className="text-muted" style={{ fontSize: '0.85rem' }}>
+                    {getBranchName(user.branchId)}
+                  </span>
+                </td>
                 <td>
                   <span className={`badge ${user.role}`}>
                     {user.role === 'admin' ? 'Administrador' : 'Operador'}
@@ -143,6 +172,20 @@ export default function UsersPage() {
                 >
                   <option value="user">Operador</option>
                   <option value="admin">Administrador</option>
+                </select>
+              </div>
+              <div className="flex-column gap-2">
+                <label className="text-muted">Sucursal</label>
+                <select 
+                  className="input" 
+                  value={formData.branchId} 
+                  onChange={(e) => setFormData({...formData, branchId: e.target.value})}
+                  required={formData.role === 'user'}
+                >
+                  <option value="">Seleccione una sucursal...</option>
+                  {branches.map(b => (
+                    <option key={b.id} value={b.id}>{b.name}</option>
+                  ))}
                 </select>
               </div>
               <div className="modal-footer flex-row gap-2">
