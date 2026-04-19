@@ -233,33 +233,29 @@ export default function ReportsPage() {
                   </span>
                 </td>
                 <td>
-                  <div className="flex-row gap-2">
+                  <div className="actions-col">
                     <button 
-                      className="action-btn no-print" 
-                      title="Ver Detalle"
+                      className="labeled-btn detail-btn no-print" 
                       onClick={() => setDetailAttempt(attempt)}
                     >
-                      <Eye size={16} />
+                      <Eye size={14} /> Ver Detalle
                     </button>
                     {attempt.score >= 70 && (
                       <>
                         <button 
-                          className="action-btn no-print" 
-                          title="Imprimir Certificado" 
+                          className="labeled-btn cert-btn no-print" 
                           onClick={() => {
                             setSelectedAttempt(attempt);
                             setTimeout(() => window.print(), 100);
                           }}
                         >
-                          <Printer size={16} />
+                          <Printer size={14} /> Certificado
                         </button>
                         <button 
-                          className="action-btn no-print" 
-                          title="Autorizar Re-examen" 
-                          style={{ color: '#f59e0b' }}
+                          className="labeled-btn reset-btn no-print" 
                           onClick={() => handleReset(attempt.userId, attempt.quizId, getUserName(attempt.userId))}
                         >
-                          <RotateCcw size={16} />
+                          <RotateCcw size={14} /> Re-examen
                         </button>
                       </>
                     )}
@@ -314,16 +310,48 @@ export default function ReportsPage() {
         .status-pill.pass { background: #dcfce7; color: #15803d; }
         .status-pill.fail { background: #fee2e2; color: #b91c1c; }
 
-        .action-btn {
-          background: none;
-          border: 1px solid #e2e8f0;
-          padding: 0.4rem;
+        .actions-col {
+          display: flex;
+          flex-direction: row;
+          gap: 0.5rem;
+          flex-wrap: wrap;
+        }
+
+        .labeled-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.35rem;
+          padding: 0.3rem 0.6rem;
           border-radius: 6px;
           cursor: pointer;
-          color: #475569;
+          font-family: inherit;
+          font-size: 0.75rem;
+          font-weight: 600;
           transition: 0.2s;
+          white-space: nowrap;
+          border: 1px solid;
         }
-        .action-btn:hover { background: #f1f5f9; color: var(--primary); }
+
+        .detail-btn {
+          background: #eff6ff;
+          color: #2563eb;
+          border-color: #bfdbfe;
+        }
+        .detail-btn:hover { background: #dbeafe; }
+
+        .cert-btn {
+          background: #f0fdf4;
+          color: #15803d;
+          border-color: #bbf7d0;
+        }
+        .cert-btn:hover { background: #dcfce7; }
+
+        .reset-btn {
+          background: #fffbeb;
+          color: #b45309;
+          border-color: #fde68a;
+        }
+        .reset-btn:hover { background: #fef3c7; }
 
         /* Detail Modal */
         .modal-overlay {

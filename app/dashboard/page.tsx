@@ -92,23 +92,31 @@ export default function OperatorDashboard() {
             <h2><Award size={20} /> Módulos Disponibles</h2>
           </div>
           <div className="eval-cards-container">
-            {evaluations.map((evalItem) => (
-              <div key={evalItem.id} className="eval-card premium-card">
-                 <div className="eval-card-content">
-                    <div className="eval-info">
-                      <h3>{evalItem.title}</h3>
-                      <p className="text-muted">{evalItem.description}</p>
-                    </div>
-                    <button 
-                      className={`btn ${isAuthorized ? 'btn-secondary' : 'btn-disabled'}`}
-                      disabled={!isAuthorized}
-                      onClick={() => router.push(`/study/${evalItem.id}`)}
-                    >
-                      <PlayCircle size={18} /> Ver Material y Empezar
-                    </button>
-                 </div>
-              </div>
-            ))}
+            {evaluations.map((evalItem) => {
+              const hasPassed = attempts.some(a => a.quizId === evalItem.id && a.score >= 70);
+              return (
+                <div key={evalItem.id} className={`eval-card premium-card ${hasPassed ? 'passed' : ''}`}>
+                   <div className="eval-card-content">
+                      <div className="eval-info">
+                        <div className="flex-row justify-between align-center mb-2">
+                          <h3>{evalItem.title}</h3>
+                          {hasPassed && <span className="badge-success"><Award size={14} /> Aprobado</span>}
+                        </div>
+                        <p className="text-muted">{evalItem.description}</p>
+                      </div>
+                      <div className="eval-actions">
+                        <button 
+                          className={`btn w-full ${hasPassed ? 'btn-outline-success' : 'btn-secondary'}`}
+                          disabled={!isAuthorized}
+                          onClick={() => router.push(`/study/${evalItem.id}`)}
+                        >
+                          <PlayCircle size={18} /> {hasPassed ? 'Repasar Material' : 'Ver Material y Empezar'}
+                        </button>
+                      </div>
+                   </div>
+                </div>
+              );
+            })}
           </div>
         </section>
 
@@ -259,10 +267,34 @@ export default function OperatorDashboard() {
 
         .evaluations-grid { margin-bottom: 3.5rem; }
         .eval-cards-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem; }
-        .eval-card { border-top: 4px solid var(--secondary); }
+        .eval-card { border-top: 4px solid var(--secondary); transition: transform 0.2s; }
+        .eval-card:hover { transform: translateY(-5px); }
+        .eval-card.passed { border-top-color: #10b981; }
+        
+        .badge-success {
+          background: #dcfce7;
+          color: #15803d;
+          padding: 0.25rem 0.5rem;
+          border-radius: 6px;
+          font-size: 0.7rem;
+          font-weight: 700;
+          display: flex;
+          align-items: center;
+          gap: 0.25rem;
+          text-transform: uppercase;
+        }
+
+        .btn-outline-success {
+          background: white;
+          color: #15803d;
+          border: 1px solid #10b981;
+        }
+        .btn-outline-success:hover { background: #f0fdf4; }
+
         .eval-card-content { display: flex; flex-direction: column; height: 100%; justify-content: space-between; gap: 1.5rem; }
-        .eval-info h3 { margin-bottom: 0.5rem; font-size: 1.1rem; }
-        .eval-info p { font-size: 0.9rem; line-height: 1.4; }
+        .eval-info h3 { margin-bottom: 0; font-size: 1.1rem; }
+        .mb-2 { margin-bottom: 0.5rem; }
+        .eval-info p { font-size: 0.9rem; line-height: 1.4; color: #64748b; }
 
         .stats-overview {
           display: grid;
