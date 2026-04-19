@@ -12,7 +12,7 @@ export default function EvaluationsPage() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [studyText, setStudyText] = useState('');
-  const [pdfUrl, setPdfUrl] = useState('');
+  const [materials, setMaterials] = useState<any[]>([]);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [shuffleQuestions, setShuffleQuestions] = useState(false);
   const [shuffleOptions, setShuffleOptions] = useState(false);
@@ -32,7 +32,7 @@ export default function EvaluationsPage() {
       setTitle(evalItem.title);
       setDescription(evalItem.description);
       setStudyText(evalItem.studyText);
-      setPdfUrl(evalItem.pdfUrl || '');
+      setMaterials(evalItem.materials || []);
       setQuestions([...evalItem.questions]);
       setShuffleQuestions(evalItem.shuffleQuestions);
       setShuffleOptions(evalItem.shuffleOptions);
@@ -42,7 +42,7 @@ export default function EvaluationsPage() {
       setTitle('');
       setDescription('');
       setStudyText('');
-      setPdfUrl('');
+      setMaterials([]);
       setQuestions([]);
       setShuffleQuestions(true);
       setShuffleOptions(true);
@@ -111,6 +111,33 @@ export default function EvaluationsPage() {
     }));
   };
 
+  const handleMaterialUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    files.forEach(file => {
+      if (file.size > 5 * 1024 * 1024) {
+        alert(`El archivo ${file.name} es demasiado grande. Máximo 5MB.`);
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const base64 = event.target?.result as string;
+        setMaterials(prev => [...prev, {
+          name: file.name,
+          data: base64,
+          type: file.type
+        }]);
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const removeMaterial = (index: number) => {
+    setMaterials(materials.filter((_, i) => i !== index));
+  };
+
   const handleSave = async () => {
     if (!title) return alert('El título es obligatorio');
     
@@ -119,7 +146,7 @@ export default function EvaluationsPage() {
       title,
       description,
       studyText,
-      pdfUrl,
+      materials,
       questions,
       shuffleQuestions,
       shuffleOptions,
@@ -174,12 +201,12 @@ export default function EvaluationsPage() {
             
             <p className="eval-desc">{evalItem.description}</p>
             
-            <div className="eval-footer mt-6 flex-row gap-2">
+            <div className="eval-footer mt-6 flex-row flex-wrap gap-2">
               <span className={`status-pill-premium ${evalItem.studyText ? 'active' : ''}`}>
                 📚 Material Texto
               </span>
-              <span className={`status-pill-premium ${evalItem.pdfUrl ? 'active' : ''}`}>
-                📄 PDF Adjunto
+              <span className={`status-pill-premium ${evalItem.materials?.length ? 'active' : ''}`}>
+                📎 {evalItem.materials?.length ? `${evalItem.materials.length} Archivo(s)` : 'Sin adjuntos'}
               </span>
             </div>
           </div>
@@ -212,18 +239,61 @@ export default function EvaluationsPage() {
                 </section>
 
                 <section className="form-section">
-                  <h3>Material de Estudio</h3>
-                  <div className="form-group mb-4">
-                    <label className="label-sm">Texto de Estudio (Markdown)</label>
-                    <textarea className="input-premium markdown-editor" value={studyText} onChange={(e) => setStudyText(e.target.value)} placeholder="Escribe el contenido educativo aquí..." rows={6} />
-                  </div>
+                  <h3>Material de Estudio (Texto)</h3>
                   <div className="form-group">
-                    <label className="label-sm">URL de Documento PDF (Opcional)</label>
-                    <div className="flex-row gap-3 align-center">
-                       <input className="input-premium" value={pdfUrl} onChange={(e) => setPdfUrl(e.target.value)} placeholder="https://ejemplo.com/archivo.pdf" />
-                       <div className="icon-box-gold" style={{ width: '42px', height: '42px', minWidth: '42px' }}>
-                        <FileUp size={20} />
-                       </div>
+                    <label className="label-sm">Contenido Educativo (Markdown)</label>
+                    <textarea 
+                      className="input-premium markdown-editor" 
+                      value={studyText} 
+                      onChange={(e) => setStudyText(e.target.value)} 
+                      placeholder="Escribe el contenido del curso aquí..." 
+                      rows={6} 
+                    />
+                  </div>
+                </section>
+
+                <section className="form-section">
+                  <h3>Documentos del Módulo</h3>
+                  <div className="form-group">
+                    <label className="label-sm">Subir PDFs o Presentaciones (Máximo 5MB por archivo)</label>
+                    <div className="flex-column gap-3">
+                      <div 
+                        className="upload-dropzone"
+                        onClick={() => document.getElementById('material-upload-input')?.click()}
+                      >
+                        <FileUp size={24} className="mb-2" />
+                        <p className="font-800 text-xs">HAGA CLIC PARA CARGAR ARCHIVOS</p>
+                        <p className="text-muted" style={{ fontSize: '0.65rem' }}>PDF, PPT, DOCX aceptados (Max 5MB)</p>
+                        <input 
+                          type="file" 
+                          id="material-upload-input" 
+                          hidden 
+                          multiple 
+                          accept=".pdf,.ppt,.pptx,.doc,.docx"
+                          onChange={handleMaterialUpload}
+                        />
+                      </div>
+
+                      {materials.length > 0 && (
+                        <div className="materials-list-modern">
+                          {materials.map((mat, idx) => (
+                            <div key={idx} className="material-item-row">
+                              <div className="flex-row align-center gap-3">
+                                <div className="icon-box-gold-sm">
+                                  <FileText size={14} />
+                                </div>
+                                <span className="material-file-name">{mat.name}</span>
+                              </div>
+                              <button 
+                                className="action-btn text-error" 
+                                onClick={() => removeMaterial(idx)}
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </div>
                 </section>
@@ -451,13 +521,51 @@ export default function EvaluationsPage() {
           border: 2px dashed #e2e8f0;
         }
 
-        .mb-0 { margin-bottom: 0px !important; }
-        .mb-4 { margin-bottom: var(--space-sm); }
-        .mb-6 { margin-bottom: var(--space-md); }
-        .mt-2 { margin-top: 0.5rem; }
-        .mt-4 { margin-top: 1rem; }
-        .flex-1 { flex: 1; }
-        .text-xs { font-size: 0.75rem; }
+        .flex-wrap { flex-wrap: wrap; }
+        .gap-2 { gap: 0.5rem; }
+        .w-auto { width: auto; }
+        
+        .upload-dropzone {
+          padding: 2rem;
+          border: 2px dashed #e2e8f0;
+          border-radius: var(--radius-lg);
+          text-align: center;
+          cursor: pointer;
+          transition: 0.3s;
+          background: rgba(255,255,255,0.4);
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+        }
+        .upload-dropzone:hover {
+          border-color: var(--gold-refined);
+          background: var(--gold-glow);
+          transform: translateY(-2px);
+        }
+
+        .materials-list-modern {
+          display: flex;
+          flex-direction: column;
+          gap: 0.75rem;
+          margin-top: 1rem;
+        }
+        .material-item-row {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 0.75rem 1rem;
+          background: white;
+          border-radius: 12px;
+          border: 1px solid #e2e8f0;
+          box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+          animation: slideIn 0.3s ease-out;
+        }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
+        
+        .material-file-name { font-size: 0.85rem; font-weight: 700; color: var(--navy-deep); }
+        .icon-box-gold-sm { background: var(--gold-glow); color: var(--gold-refined); padding: 0.4rem; border-radius: 8px; }
+
+        .markdown-editor { font-family: 'Monaco', monospace; line-height: 1.6; }
         .shadow-lg { box-shadow: var(--shadow-lg); }
 
       `}</style>

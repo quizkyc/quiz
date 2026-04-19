@@ -30,12 +30,18 @@ export interface Question {
   options: Option[];
 }
 
+export interface EvaluationMaterial {
+  name: string;
+  data: string;
+  type: string;
+}
+
 export interface Evaluation {
   id: string;
   title: string;
   description: string;
   studyText: string;
-  pdfUrl?: string;
+  materials?: EvaluationMaterial[];
   questions: Question[];
   shuffleQuestions: boolean;
   shuffleOptions: boolean;
@@ -172,18 +178,28 @@ export const db = {
       return [];
     }
 
-    return data.map(d => ({
-      id: d.id,
-      title: d.title,
-      description: d.description,
-      studyText: d.study_text,
-      pdfUrl: d.pdf_url,
-      questions: d.questions,
-      shuffleQuestions: d.shuffle_questions,
-      shuffleOptions: d.shuffle_options,
-      limitQuestions: d.limit_questions,
-      createdAt: d.created_at
-    }));
+    return data.map(d => {
+      let materials = [];
+      try {
+        materials = d.pdf_url ? JSON.parse(d.pdf_url) : [];
+      } catch (e) {
+        // Fallback for old single URL data
+        if (d.pdf_url) materials = [{ name: 'Documento original', data: d.pdf_url, type: 'application/pdf' }];
+      }
+
+      return {
+        id: d.id,
+        title: d.title,
+        description: d.description,
+        studyText: d.study_text,
+        materials,
+        questions: d.questions,
+        shuffleQuestions: d.shuffle_questions,
+        shuffleOptions: d.shuffle_options,
+        limitQuestions: d.limit_questions,
+        createdAt: d.created_at
+      };
+    });
   },
 
   getEvaluation: async (id: string): Promise<Evaluation | null> => {
@@ -196,7 +212,7 @@ export const db = {
       title: evaluation.title,
       description: evaluation.description,
       study_text: evaluation.studyText,
-      pdf_url: evaluation.pdfUrl,
+      pdf_url: JSON.stringify(evaluation.materials || []),
       questions: evaluation.questions,
       shuffle_questions: evaluation.shuffleQuestions,
       shuffle_options: evaluation.shuffleOptions,
