@@ -40,7 +40,7 @@ export default function UsersPage() {
       username: formData.username,
       password: formData.password,
       fullName: formData.fullName,
-      role: formData.role as 'admin' | 'user',
+      role: formData.role as 'admin' | 'user' | 'supervisor',
       branchId: formData.branchId || undefined
     };
     await db.saveUser(newUser);
@@ -79,128 +79,133 @@ export default function UsersPage() {
   };
 
   return (
-    <div className="animate-fade-in">
-      <div className="flex-row justify-between align-center mb-12">
-        <h1>Gestión de Usuarios</h1>
-        <button className="btn btn-secondary" onClick={() => setIsModalOpen(true)}>
+    <div className="admin-page-wrapper">
+      <header className="flex-row justify-between align-center mb-10 animate-reveal">
+        <div>
+          <h1>Gestión de Usuarios</h1>
+          <p className="text-muted">Administración central de colaboradores y permisos.</p>
+        </div>
+        <button className="btn btn-secondary shadow-gold" onClick={() => setIsModalOpen(true)}>
           <Plus size={18} /> Nuevo Usuario
         </button>
-      </div>
+      </header>
 
-      <div className="premium-card">
-        <table className="premium-table">
-          <thead>
-            <tr>
-              <th>Nombre Completo</th>
-              <th>Usuario</th>
-              <th>Sucursal</th>
-              <th>Rol</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {users.map((user) => (
-              <tr key={user.id}>
-                <td>{user.fullName}</td>
-                <td>{user.username}</td>
-                <td>
-                  <span className="text-muted" style={{ fontSize: '0.85rem' }}>
-                    {getBranchName(user.branchId)}
-                  </span>
-                </td>
-                <td>
-                  <span className={`badge ${user.role}`}>
-                    {user.role === 'admin' ? 'Administrador' : 'Operador'}
-                  </span>
-                </td>
-                <td className="actions">
-                  <button className="icon-btn edit" onClick={() => handleEdit(user)}>
-                    <Edit2 size={16} />
-                  </button>
-                  <button className="icon-btn delete" onClick={() => handleDelete(user.id)}>
-                    <Trash2 size={16} />
-                  </button>
-                </td>
+      <div className="glass-card table-container animate-reveal stagger-1">
+        <div className="table-responsive">
+          <table className="glass-table">
+            <thead>
+              <tr>
+                <th>Nombre Completo</th>
+                <th>Usuario</th>
+                <th>Sucursal</th>
+                <th>Rol</th>
+                <th style={{ textAlign: 'right' }}>Acciones</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {users.map((user, idx) => (
+                <tr key={user.id} className={`animate-reveal stagger-${(idx % 3) + 1}`}>
+                  <td className="font-800" style={{ color: 'white' }}>{user.fullName}</td>
+                  <td className="text-muted">{user.username}</td>
+                  <td>
+                    <div className="flex-row align-center gap-2">
+                       <span className="branch-dot"></span>
+                       <span className="text-muted">{getBranchName(user.branchId)}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <span className={`badge-premium ${user.role}`}>
+                      {user.role === 'admin' ? 'Administrador' : (user.role === 'supervisor' ? 'Supervisor' : 'Operador')}
+                    </span>
+                  </td>
+                  <td className="actions text-end" style={{ paddingRight: '1rem' }}>
+                    <div className="flex-row justify-end gap-2">
+                      <button className="action-btn-glass edit" onClick={() => handleEdit(user)} title="Editar"><Edit2 size={16} /></button>
+                      <button className="action-btn-glass delete" onClick={() => handleDelete(user.id)} title="Eliminar"><Trash2 size={16} /></button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {isModalOpen && (
         <div className="modal-overlay" onClick={closeModal}>
-          <div className="glass-modal animate-reveal" onClick={(e) => e.stopPropagation()}>
+          <div className="glass-modal-premium animate-reveal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <div>
-                <h2>{editingUser ? 'Editar Usuario' : 'Nuevo Usuario'}</h2>
-                <p className="text-muted text-xs">Define los accesos y sucursal del colaborador.</p>
+                <h2>{editingUser ? 'Editar Perfil' : 'Alta de Usuario'}</h2>
+                <p className="text-muted text-xs">Define los permisos y asignación del colaborador.</p>
               </div>
               <button className="icon-btn-close" onClick={closeModal}><X size={24} /></button>
             </div>
-            <form onSubmit={handleSave} className="modal-body flex-column gap-4">
-              <div>
-                <label className="label-sm">Nombre Completo</label>
-                <input 
-                  className="input-premium" 
-                  value={formData.fullName} 
-                  onChange={(e) => setFormData({...formData, fullName: e.target.value})}
-                  required 
-                  placeholder="Ej: Juan Pérez"
-                />
-              </div>
-              <div className="flex-row gap-3">
-                <div className="flex-1">
-                  <label className="label-sm">Nombre de Usuario</label>
+            <form onSubmit={handleSave} className="modal-body">
+              <div className="form-grid">
+                <div className="form-group span-2">
+                  <label>Nombre Completo</label>
                   <input 
-                    className="input-premium" 
+                    className="premium-input-glass" 
+                    value={formData.fullName} 
+                    onChange={(e) => setFormData({...formData, fullName: e.target.value})}
+                    required 
+                    placeholder="Ej: Claudio Giusto"
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Usuario</label>
+                  <input 
+                    className="premium-input-glass" 
                     value={formData.username} 
                     onChange={(e) => setFormData({...formData, username: e.target.value})}
                     required 
-                    placeholder="jperez"
+                    placeholder="cgiusto"
                   />
                 </div>
-                <div className="flex-1">
-                  <label className="label-sm">Contraseña</label>
+                <div className="form-group">
+                  <label>Contraseña</label>
                   <input 
                     type="password"
-                    className="input-premium" 
+                    className="premium-input-glass" 
                     value={formData.password} 
                     onChange={(e) => setFormData({...formData, password: e.target.value})}
                     required 
                     placeholder="••••••••"
                   />
                 </div>
-              </div>
-              <div className="flex-row gap-3">
-                <div className="flex-1">
-                  <label className="label-sm">Rol</label>
+                <div className="form-group">
+                  <label>Rol</label>
                   <select 
-                    className="input-premium" 
+                    className="premium-input-glass" 
                     value={formData.role} 
                     onChange={(e) => setFormData({...formData, role: e.target.value})}
                   >
                     <option value="user">Operador</option>
+                    <option value="supervisor">Supervisor</option>
                     <option value="admin">Administrador</option>
                   </select>
                 </div>
-                <div className="flex-1">
-                  <label className="label-sm">Sucursal</label>
+                <div className="form-group">
+                  <label>Sucursal</label>
                   <select 
-                    className="input-premium" 
+                    className="premium-input-glass" 
                     value={formData.branchId} 
                     onChange={(e) => setFormData({...formData, branchId: e.target.value})}
-                    required={formData.role === 'user'}
+                    required={formData.role !== 'admin'}
                   >
-                    <option value="">Selección...</option>
+                    <option value="">Seleccionar...</option>
                     {branches.map(b => (
                       <option key={b.id} value={b.id}>{b.name}</option>
                     ))}
                   </select>
                 </div>
               </div>
-              <div className="flex-row gap-2 mt-4">
-                <button type="button" className="btn btn-secondary w-full" onClick={closeModal}>Cancelar</button>
-                <button type="submit" className="btn btn-primary w-full shadow-lg">Guardar Usuario</button>
+              <div className="modal-footer-actions">
+                <button type="button" className="btn-glass" onClick={closeModal}>Cancelar</button>
+                <button type="submit" className="btn-gold-action">
+                  {editingUser ? 'Actualizar Cambios' : 'Crear Usuario'}
+                </button>
               </div>
             </form>
           </div>
@@ -208,96 +213,65 @@ export default function UsersPage() {
       )}
 
       <style jsx>{`
-        .actions { display: flex; gap: 0.5rem; }
-        .icon-btn {
-          background: none;
-          border: none;
-          padding: 0.5rem;
-          cursor: pointer;
-          border-radius: 4px;
-          transition: 0.2s;
-        }
-        .icon-btn.edit { color: var(--primary); }
-        .icon-btn.edit:hover { background: rgba(15, 23, 42, 0.05); }
-        .icon-btn.delete { color: #ef4444; }
-        .icon-btn.delete:hover { background: rgba(239, 68, 68, 0.05); }
-
-        .badge {
-          padding: 0.25rem 0.75rem;
-          border-radius: 99px;
-          font-size: 0.75rem;
-          font-weight: 600;
-        }
-        .badge.admin { background: #dcfce7; color: #15803d; }
-        .badge.user { background: #f1f5f9; color: #475569; }
-
-        .modal-overlay {
-          position: fixed;
-          top: 0; left: 0; right: 0; bottom: 0;
-          background: rgba(15, 23, 42, 0.65);
-          backdrop-filter: blur(8px);
-          display: flex;
-          align-items: center; justify-content: center;
-          z-index: 1000;
-          padding: 1.5rem;
+        .admin-page-wrapper {
+          min-height: 100vh;
+          background: var(--navy-deep);
+          color: white;
         }
 
-        .glass-modal {
-          background: rgba(255, 255, 255, 0.85);
+        .text-muted { color: rgba(255, 255, 255, 0.4); font-size: 0.85rem; }
+        .mb-10 { margin-bottom: 2.5rem; }
+
+        .glass-card {
+          background: rgba(255, 255, 255, 0.03);
           backdrop-filter: blur(12px);
-          border: 1px solid rgba(255, 255, 255, 0.3);
+          border: 1px solid rgba(255, 255, 255, 0.08);
           border-radius: 20px;
-          width: 100%;
-          max-width: 500px;
-          box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-          overflow: hidden;
+          padding: 1rem;
         }
 
-        .modal-header {
-          padding: 1.5rem 2rem;
-          border-bottom: 1px solid rgba(0, 0, 0, 0.05);
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          background: rgba(255, 255, 255, 0.5);
-        }
+        .glass-table { width: 100%; border-collapse: collapse; }
+        .glass-table th { text-align: left; padding: 1.25rem 1.5rem; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: rgba(255, 255, 255, 0.3); border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+        .glass-table td { padding: 1.25rem 1.5rem; border-bottom: 1px solid rgba(255, 255, 255, 0.02); font-size: 0.9rem; }
+        .glass-table tr:hover { background: rgba(255, 255, 255, 0.02); }
 
-        .modal-header h2 { margin: 0; font-size: 1.25rem; color: var(--navy-deep); }
+        .branch-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold-refined); opacity: 0.5; }
 
-        .icon-btn-close {
-          background: none;
-          border: none;
-          color: #94a3b8;
-          cursor: pointer;
-          transition: 0.2s;
-          padding: 0.5rem;
-          border-radius: 50%;
-        }
-        .icon-btn-close:hover { background: #f1f5f9; color: #020617; }
+        .badge-premium { padding: 0.35rem 0.75rem; border-radius: 8px; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; }
+        .badge-premium.admin { background: rgba(16, 185, 129, 0.1); color: var(--accent); }
+        .badge-premium.supervisor { background: rgba(197, 160, 46, 0.1); color: var(--gold-refined); }
+        .badge-premium.user { background: rgba(255, 255, 255, 0.05); color: rgba(255, 255, 255, 0.5); }
 
-        .modal-body { padding: var(--space-xl); }
-        .label-sm { font-size: 0.8rem; font-weight: 700; color: #64748b; margin-bottom: var(--space-xs); display: block; text-transform: uppercase; letter-spacing: 0.05em; }
+        .action-btn-glass { width: 34px; height: 34px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.05); background: rgba(255, 255, 255, 0.03); color: rgba(255, 255, 255, 0.3); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.3s; }
+        .action-btn-glass:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, 0.1); color: white; }
+        .action-btn-glass.delete:hover { background: rgba(239, 68, 68, 0.1); color: #ef4444; border-color: rgba(239, 68, 68, 0.2); }
 
-        .input-premium {
-          width: 100%;
-          padding: 0.875rem 1.25rem;
-          background: rgba(255, 255, 255, 0.8);
-          border: 1px solid #e2e8f0;
-          border-radius: 10px;
-          font-family: inherit;
-          font-size: 0.95rem;
-          transition: 0.2s;
-        }
-        .input-premium:focus {
-          outline: none;
-          border-color: var(--secondary);
-          box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15);
-          background: white;
-        }
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(2, 6, 23, 0.85); backdrop-filter: blur(12px); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 1.5rem; }
+        .glass-modal-premium { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 24px; width: 100%; max-width: 550px; box-shadow: 0 40px 100px rgba(0, 0, 0, 0.4); overflow: hidden; }
+        
+        .modal-header { padding: 2rem 2.5rem; border-bottom: 1px solid rgba(255, 255, 255, 0.05); display: flex; justify-content: space-between; align-items: center; background: rgba(255, 255, 255, 0.02); }
+        .modal-header h2 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; color: white; }
+        
+        .icon-btn-close { background: none; border: none; color: rgba(255, 255, 255, 0.2); cursor: pointer; transition: 0.2s; padding: 0.5rem; border-radius: 50%; }
+        .icon-btn-close:hover { background: rgba(255, 255, 255, 0.05); color: white; }
 
-        .mb-4 { margin-bottom: var(--space-md); }
-        .mt-4 { margin-top: var(--space-md); }
-        .shadow-lg { box-shadow: var(--shadow-lg); }
+        .modal-body { padding: 2.5rem; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+        .form-group.span-2 { grid-column: span 2; }
+        .form-group label { display: block; font-size: 0.75rem; font-weight: 800; color: rgba(255, 255, 255, 0.3); margin-bottom: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+
+        .premium-input-glass { width: 100%; padding: 1rem 1.25rem; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; color: white; font-family: inherit; font-size: 0.95rem; transition: 0.3s; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 1rem center; }
+        .premium-input-glass option { background-color: var(--navy-deep); color: white; }
+        .premium-input-glass:focus { outline: none; border-color: var(--gold-refined); background: rgba(255, 255, 255, 0.06); box-shadow: 0 0 0 4px rgba(197, 160, 46, 0.1); }
+
+        .modal-footer-actions { display: flex; gap: 1rem; margin-top: 2.5rem; }
+        .btn-glass { flex: 1; padding: 1rem; border-radius: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); color: white; font-weight: 700; cursor: pointer; transition: 0.3s; }
+        .btn-glass:hover { background: rgba(255, 255, 255, 0.1); }
+        
+        .btn-gold-action { flex: 1.5; padding: 1rem; border-radius: 12px; background: linear-gradient(135deg, var(--gold-refined) 0%, #eab308 100%); border: none; color: var(--navy-deep); font-weight: 800; cursor: pointer; transition: 0.3s; box-shadow: 0 10px 20px rgba(197, 160, 46, 0.2); }
+        .btn-gold-action:hover { transform: translateY(-2px); box-shadow: 0 15px 30px rgba(197, 160, 46, 0.3); }
+
+        .shadow-gold { box-shadow: 0 8px 20px rgba(197, 160, 46, 0.2); }
       `}</style>
     </div>
   );

@@ -1,26 +1,39 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Users, BookOpen, BarChart3, LogOut, ShieldCheck, Settings, Building2 } from 'lucide-react';
+import { Users, BookOpen, BarChart3, LogOut, ShieldCheck, Settings, Building2, Activity } from 'lucide-react';
 import { db } from '@/lib/db';
 import { useRouter } from 'next/navigation';
+import { useState, useEffect } from 'react';
+import { User as UserType } from '@/lib/db';
+import { Home } from 'lucide-react';
 
 export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
+
+  const [user, setUser] = useState<UserType | null>(null);
+  
+  useEffect(() => {
+    setUser(db.getCurrentUser());
+  }, []);
 
   const handleLogout = () => {
     db.logout();
     router.push('/login');
   };
 
-  const navItems = [
-    { name: 'Usuarios', href: '/admin/users', icon: Users },
-    { name: 'Sucursales', href: '/admin/branches', icon: Building2 },
-    { name: 'Evaluaciones', href: '/admin/evaluations', icon: BookOpen },
-    { name: 'Reportes', href: '/admin/reports', icon: BarChart3 },
-    { name: 'Configuración', href: '/admin/settings', icon: Settings },
+  const allNavItems = [
+    { name: 'Usuarios', href: '/admin/users', icon: Users, role: 'admin' },
+    { name: 'Sucursales', href: '/admin/branches', icon: Building2, role: 'admin' },
+    { name: 'Evaluaciones', href: '/admin/evaluations', icon: BookOpen, role: 'admin' },
+    { name: 'Reportes', href: '/admin/reports', icon: BarChart3, role: 'any' },
+    { name: 'Auditoría', href: '/admin/audit', icon: Activity, role: 'admin' },
+    { name: 'Configuración', href: '/admin/settings', icon: Settings, role: 'admin' },
   ];
+
+  const isAdmin = user?.role === 'admin';
+  const filteredNavItems = allNavItems.filter(item => item.role === 'any' || isAdmin);
 
   return (
     <aside className="sidebar">
@@ -32,7 +45,7 @@ export default function Sidebar() {
       </div>
       
       <nav className="flex-grow mt-8">
-        {navItems.map((item) => {
+        {filteredNavItems.map((item) => {
           const Icon = item.icon;
           const isActive = pathname === item.href;
           return (
@@ -46,6 +59,12 @@ export default function Sidebar() {
             </Link>
           );
         })}
+        {user?.role === 'supervisor' && (
+          <Link href="/dashboard" className="nav-item dashboard-return">
+            <Home size={20} />
+            <span>Mi Dashboard</span>
+          </Link>
+        )}
       </nav>
 
       <div className="sidebar-footer">
@@ -90,6 +109,16 @@ export default function Sidebar() {
 
         .logout-btn:hover {
           background: #ef4444;
+          color: white;
+        }
+
+        .dashboard-return {
+          margin-top: 2rem;
+          border-top: 1px solid rgba(255, 255, 255, 0.05);
+          color: var(--secondary);
+        }
+        .dashboard-return:hover {
+          background: rgba(212, 175, 55, 0.1);
           color: white;
         }
       `}</style>

@@ -9,21 +9,53 @@ export default function ReportsPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [evaluations, setEvaluations] = useState<Evaluation[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [selectedAttempt, setSelectedAttempt] = useState<Attempt | null>(null);
   const [detailAttempt, setDetailAttempt] = useState<Attempt | null>(null);
   const [activeTab, setActiveTab] = useState<'history' | 'matrix'>('history');
+  const [branchCompletion, setBranchCompletion] = useState<Record<string, number>>({});
 
   const fetchReports = async () => {
+    const user = db.getCurrentUser();
+    setCurrentUser(user);
+
     const [attemptsData, usersData, evalsData, branchesData] = await Promise.all([
       db.getAttempts(),
       db.getUsers(),
       db.getEvaluations(),
       db.getBranches()
     ]);
-    setAttempts(attemptsData.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
-    setUsers(usersData);
+    
+    let filteredUsers = usersData;
+    let filteredAttempts = attemptsData;
+    let filteredBranches = branchesData;
+
+    if (user && user.role === 'supervisor') {
+      filteredUsers = usersData.filter(u => u.branchId === user.branchId);
+      filteredAttempts = attemptsData.filter(a => {
+        const attemptUser = usersData.find(u => u.id === a.userId);
+        return attemptUser?.branchId === user.branchId;
+      });
+      filteredBranches = branchesData.filter(b => b.id === user.branchId);
+    }
+
+    setAttempts(filteredAttempts.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+    setUsers(filteredUsers);
     setEvaluations(evalsData);
-    setBranches(branchesData);
+    setBranches(filteredBranches);
+
+    // Calculate completion if supervisor
+    if (user && user.role === 'supervisor') {
+      const completion: Record<string, number> = {};
+      evalsData.forEach(ev => {
+        const totalInBranch = filteredUsers.length;
+        const finishedInBranch = filteredUsers.filter(u => 
+          attemptsData.some(a => a.userId === u.id && a.quizId === ev.id && a.score >= 70)
+        ).length;
+        completion[ev.id] = totalInBranch > 0 ? (finishedInBranch / totalInBranch) * 100 : 0;
+      });
+      setBranchCompletion(completion);
+    }
   };
 
   useEffect(() => {
@@ -53,6 +85,19 @@ export default function ReportsPage() {
     const userAttempts = attempts.filter(a => a.userId === userId && a.quizId === quizId);
     if (userAttempts.length === 0) return null;
     return Math.max(...userAttempts.map(a => a.score));
+  };
+
+  const isModuleAccessible = (moduleId: string) => {
+    if (!currentUser || currentUser.role === 'admin') return true;
+    
+    const evaluation = evaluations.find(e => e.id === moduleId);
+    if (evaluation?.status === 'closed') return true;
+
+    const branch = branches.find(b => b.id === currentUser.branchId);
+    if (branch?.supervisorAuthorized) return true;
+
+    const completion = branchCompletion[moduleId] || 0;
+    return completion >= 100;
   };
 
   const renderDetail = () => {
@@ -129,12 +174,18 @@ export default function ReportsPage() {
       <header className="flex-row justify-between align-center mb-12">
         <div>
           <h1>Reportes y Seguimiento</h1>
-          <p className="text-muted">Consolidado de cumplimiento normativo y trazabilidad.</p>
+          <p className="text-muted">
+            {currentUser?.role === 'supervisor' 
+              ? `Sucursal: ${branches[0]?.name || 'Cargando...'}` 
+              : 'Consolidado de cumplimiento normativo y trazabilidad.'}
+          </p>
         </div>
         <div className="flex-row gap-3 no-print">
-          <button className="btn btn-secondary" onClick={fetchReports} style={{ background: 'white', border: '1px solid #e2e8f0', boxShadow: 'var(--shadow-sm)' }}>
-             <RotateCcw size={18} /> Sincronizar
-          </button>
+          {currentUser?.role === 'admin' && (
+            <button className="btn btn-secondary" onClick={fetchReports} style={{ background: 'white', border: '1px solid #e2e8f0', boxShadow: 'var(--shadow-sm)' }}>
+               <RotateCcw size={18} /> Sincronizar
+            </button>
+          )}
           <button className="btn btn-primary shadow-lg" onClick={() => window.print()}><Download size={18} /> Exportar Reporte</button>
         </div>
       </header>
@@ -189,11 +240,21 @@ export default function ReportsPage() {
                     </td>
                     <td className="no-print">
                       <div className="flex-row gap-2 justify-end pr-6">
-                        <button className="premium-action-btn view" onClick={() => setDetailAttempt(attempt)} title="Ver detalles"><Eye size={16} /></button>
-                        {attempt.score >= 70 && (
-                          <button className="premium-action-btn print" onClick={() => { setSelectedAttempt(attempt); setTimeout(() => window.print(), 100); }} title="Imprimir Diploma"><Printer size={16} /></button>
+                        {isModuleAccessible(attempt.quizId) ? (
+                          <>
+                            <button className="premium-action-btn view" onClick={() => setDetailAttempt(attempt)} title="Ver detalles"><Eye size={16} /></button>
+                            {attempt.score >= 70 && (
+                              <button className="premium-action-btn print" onClick={() => { setSelectedAttempt(attempt); setTimeout(() => window.print(), 100); }} title="Imprimir Diploma"><Printer size={16} /></button>
+                            )}
+                            {currentUser?.role === 'admin' && (
+                              <button className="premium-action-btn reset" onClick={() => handleReset(attempt.userId, attempt.quizId, getUserName(attempt.userId))} title="Resetear Intentos"><RotateCcw size={16} /></button>
+                            )}
+                          </>
+                        ) : (
+                          <div className="access-locked-pill">
+                             Bloqueado ({branchCompletion[attempt.quizId]?.toFixed(0)}%)
+                          </div>
                         )}
-                        <button className="premium-action-btn reset" onClick={() => handleReset(attempt.userId, attempt.quizId, getUserName(attempt.userId))} title="Resetear Intentos"><RotateCcw size={16} /></button>
                       </div>
                     </td>
                   </tr>
@@ -232,9 +293,16 @@ export default function ReportsPage() {
                           <td className="sticky-col font-700" style={{ color: 'var(--navy-deep)' }}>{u.fullName}</td>
                           {evaluations.map(e => {
                             const score = getBestScore(u.id, e.id);
+                            const accessible = isModuleAccessible(e.id);
+                            
                             return (
                               <td key={e.id} className="text-center">
-                                {score !== null ? (
+                                {!accessible ? (
+                                  <div className="matrix-lock" title="Módulo no completado al 100%">
+                                    <AlertCircle size={14} />
+                                    <span>{branchCompletion[e.id]?.toFixed(0)}%</span>
+                                  </div>
+                                ) : score !== null ? (
                                   <div className={`score-badge-premium ${score >= 70 ? 'pass' : 'fail'}`}>
                                     {score >= 70 ? <CheckCircle size={12} /> : <AlertCircle size={12} />}
                                     {score.toFixed(0)}%
@@ -363,6 +431,25 @@ export default function ReportsPage() {
         
         .pr-6 { padding-right: 1.5rem; }
         .mb-12 { margin-bottom: 3rem; }
+
+        .access-locked-pill {
+          background: #f1f5f9;
+          color: #94a3b8;
+          padding: 0.35rem 0.75rem;
+          border-radius: 8px;
+          font-size: 0.75rem;
+          font-weight: 700;
+          border: 1px dashed #cbd5e1;
+        }
+
+        .matrix-lock {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 0.25rem;
+          color: #cbd5e1;
+        }
+        .matrix-lock span { font-size: 0.65rem; font-weight: 800; }
       `}</style>
     </div>
   );

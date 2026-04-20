@@ -290,13 +290,13 @@ function QuizContent() {
           margin-bottom: 2rem;
           background: white;
           padding: 1rem 1.5rem;
-          border-radius: var(--radius);
+          border-radius: var(--radius-md);
           box-shadow: var(--shadow-sm);
         }
 
         .user-info { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; font-size: 0.9rem; }
         .icon-btn-text { background: none; border: none; display: flex; align-items: center; gap: 0.5rem; color: #64748b; cursor: pointer; font-family: inherit; }
-        .icon-btn-text:hover { color: var(--primary); }
+        .icon-btn-text:hover { color: var(--navy-base); }
 
         .progress-bar-container {
           width: 100%;
@@ -309,11 +309,11 @@ function QuizContent() {
 
         .progress-bar {
           height: 100%;
-          background: var(--secondary);
+          background: var(--gold-refined);
           transition: width 0.3s ease;
         }
 
-        .step-label { color: var(--secondary); font-weight: 700; font-size: 0.875rem; text-transform: uppercase; letter-spacing: 0.05em; }
+        .step-label { color: var(--gold-refined); font-weight: 700; font-size: 0.875rem; text-transform: uppercase; letter-spacing: 0.05em; }
         .question-header h2 { font-size: 1.75rem; margin-top: 0.5rem; margin-bottom: 2.5rem; line-height: 1.3; }
 
         .options-grid { display: flex; flex-direction: column; gap: 1rem; }
@@ -325,7 +325,7 @@ function QuizContent() {
           padding: 1.25rem 1.5rem;
           background: white;
           border: 2px solid #e2e8f0;
-          border-radius: var(--radius);
+          border-radius: var(--radius-md);
           cursor: pointer;
           text-align: left;
           font-family: inherit;
@@ -333,8 +333,8 @@ function QuizContent() {
           transition: all 0.2s;
         }
 
-        .option-btn:hover { border-color: var(--secondary); background: #fffcf0; }
-        .option-btn.selected { border-color: var(--secondary); background: #fffcf0; box-shadow: 0 0 0 4px rgba(212, 175, 55, 0.1); }
+        .option-btn:hover { border-color: var(--gold-refined); background: #fffcf0; }
+        .option-btn.selected { border-color: var(--gold-refined); background: #fffcf0; box-shadow: 0 0 0 4px rgba(197, 160, 46, 0.1); }
 
         .radio-circle {
           width: 24px;
@@ -348,18 +348,18 @@ function QuizContent() {
           justify-content: center;
         }
 
-        .option-btn.selected .radio-circle { border-color: var(--secondary); }
+        .option-btn.selected .radio-circle { border-color: var(--gold-refined); }
 
         .radio-dot {
           width: 12px;
           height: 12px;
-          background: var(--secondary);
+          background: var(--gold-refined);
           border-radius: 50%;
         }
 
         .quiz-footer { margin-top: 3rem; display: flex; justify-content: flex-end; }
-        .score-display { margin: 2rem 0; padding: 2rem; background: #f8fafc; border-radius: var(--radius); }
-        .score-value { font-size: 4rem; font-weight: 800; color: var(--primary); display: block; }
+        .score-display { margin: 2rem 0; padding: 2rem; background: #f8fafc; border-radius: var(--radius-md); }
+        .score-value { font-size: 4rem; font-weight: 800; color: var(--navy-base); display: block; }
         
         .result-card { padding: 4rem 2rem; }
         .mb-4 { margin-bottom: 1rem; }

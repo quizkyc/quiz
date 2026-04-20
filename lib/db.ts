@@ -8,7 +8,7 @@ export interface User {
   username: string;
   password?: string;
   fullName: string;
-  role: 'admin' | 'user';
+  role: 'admin' | 'user' | 'supervisor';
   branchId?: string;
 }
 
@@ -16,6 +16,7 @@ export interface Branch {
   id: string;
   name: string;
   location: string;
+  supervisorAuthorized?: boolean;
 }
 
 export interface Option {
@@ -47,6 +48,7 @@ export interface Evaluation {
   shuffleOptions: boolean;
   limitQuestions: number;
   createdAt: string;
+  status: 'active' | 'closed';
 }
 
 export interface Attempt {
@@ -58,6 +60,15 @@ export interface Attempt {
   responses: { questionId: string; optionId: string }[];
 }
 
+export interface AuditLog {
+  id: string;
+  created_at: string;
+  actor: string;
+  action: string;
+  entity_type: string;
+  details: string;
+}
+
 const STORAGE_KEYS = {
   SESSION: 'compliance_session'
 };
@@ -65,6 +76,33 @@ const STORAGE_KEYS = {
 const isServer = typeof window === 'undefined';
 
 export const db = {
+  // Audit
+  logAuditAction: async (action: string, entityType: string, details: string) => {
+    const user = db.getCurrentUser();
+    const actorName = user ? user.fullName : 'Sistema / Desconocido';
+    
+    try {
+      await supabase.from('audit_logs').insert([{
+        actor: actorName,
+        action,
+        entity_type: entityType,
+        details
+      }]);
+    } catch (err) {
+      console.error('Error logging audit action:', err);
+    }
+  },
+
+  getAuditLogs: async (): Promise<AuditLog[]> => {
+    const { data, error } = await supabase
+      .from('audit_logs')
+      .select('*')
+      .order('created_at', { ascending: false });
+    
+    if (error) return [];
+    return data as AuditLog[];
+  },
+
   // Auth
   login: async (username: string, password: string): Promise<User | null> => {
     const { data, error } = await supabase
@@ -79,7 +117,7 @@ export const db = {
         id: data.id,
         username: data.username,
         fullName: data.full_name,
-        role: data.role as 'admin' | 'user',
+        role: data.role as 'admin' | 'user' | 'supervisor',
         branchId: data.branch_id
       };
       if (!isServer) localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(user));
@@ -110,7 +148,7 @@ export const db = {
       id: d.id,
       username: d.username,
       fullName: d.full_name,
-      role: d.role as 'admin' | 'user',
+      role: d.role as 'admin' | 'user' | 'supervisor',
       branchId: d.branch_id
     }));
   },
@@ -126,13 +164,16 @@ export const db = {
 
     if (user.id.length > 20) {
        await supabase.from('users').update(upsertData).eq('id', user.id);
+       await db.logAuditAction('ACTUALIZAR', 'Usuario', `Actualizado usuario: ${user.fullName} (${user.role})`);
     } else {
        await supabase.from('users').insert([upsertData]);
+       await db.logAuditAction('CREAR', 'Usuario', `Creado usuario: ${user.fullName} (${user.role})`);
     }
   },
 
   deleteUser: async (id: string) => {
     await supabase.from('users').delete().eq('id', id);
+    await db.logAuditAction('ELIMINAR', 'Usuario', `Eliminado usuario con ID: ${id}`);
   },
 
   // Questions (Global Bank)
@@ -158,13 +199,16 @@ export const db = {
 
     if (question.id.length > 20) {
       await supabase.from('questions').update(upsertData).eq('id', question.id);
+      await db.logAuditAction('ACTUALIZAR', 'Pregunta', `Actualizada pregunta ID: ${question.id}`);
     } else {
       await supabase.from('questions').insert([upsertData]);
+      await db.logAuditAction('CREAR', 'Pregunta', `Creada nueva pregunta: ${question.text.substring(0, 30)}...`);
     }
   },
 
   deleteQuestion: async (id: string) => {
     await supabase.from('questions').delete().eq('id', id);
+    await db.logAuditAction('ELIMINAR', 'Pregunta', `Eliminada pregunta ID: ${id}`);
   },
 
   // Evaluations
@@ -197,7 +241,8 @@ export const db = {
         shuffleQuestions: d.shuffle_questions,
         shuffleOptions: d.shuffle_options,
         limitQuestions: d.limit_questions,
-        createdAt: d.created_at
+        createdAt: d.created_at,
+        status: (d.status as 'active' | 'closed') || 'active'
       };
     });
   },
@@ -216,18 +261,22 @@ export const db = {
       questions: evaluation.questions,
       shuffle_questions: evaluation.shuffleQuestions,
       shuffle_options: evaluation.shuffleOptions,
-      limit_questions: evaluation.limitQuestions
+      limit_questions: evaluation.limitQuestions,
+      status: evaluation.status || 'active'
     };
 
     if (evaluation.id.length > 20) {
       await supabase.from('evaluations').update(upsertData).eq('id', evaluation.id);
+      await db.logAuditAction('ACTUALIZAR', 'Evaluación', `Actualizada evaluación: ${evaluation.title} (Estado: ${evaluation.status})`);
     } else {
       await supabase.from('evaluations').insert([upsertData]);
+      await db.logAuditAction('CREAR', 'Evaluación', `Creada evaluación: ${evaluation.title}`);
     }
   },
 
   deleteEvaluation: async (id: string) => {
     await supabase.from('evaluations').delete().eq('id', id);
+    await db.logAuditAction('ELIMINAR', 'Evaluación', `Eliminada evaluación ID: ${id}`);
   },
 
   // Settings
@@ -308,29 +357,50 @@ export const db = {
       .select('*')
       .order('name');
     
-    if (error) return [];
+    if (error) {
+      console.error('Error fetching branches:', error);
+      return [];
+    }
     return data.map(d => ({
       id: d.id,
       name: d.name,
-      location: d.location
+      location: d.location,
+      supervisorAuthorized: d.supervisor_authorized
     }));
   },
 
   saveBranch: async (branch: Branch) => {
     const upsertData = {
       name: branch.name,
-      location: branch.location
+      location: branch.location,
+      supervisor_authorized: branch.supervisorAuthorized
     };
 
-    if (branch.id.length > 20) {
-      await supabase.from('branches').update(upsertData).eq('id', branch.id);
+    let result;
+    let actionType = 'CREAR';
+    if (branch.id && branch.id.length > 20) {
+      result = await supabase.from('branches').update(upsertData).eq('id', branch.id);
+      actionType = 'ACTUALIZAR';
     } else {
-      await supabase.from('branches').insert([upsertData]);
+      result = await supabase.from('branches').insert([upsertData]);
+    }
+
+    if (result.error) {
+      console.error('Error saving branch:', result.error);
+      throw result.error;
+    } else {
+      await db.logAuditAction(actionType, 'Sucursal', `${actionType === 'CREAR' ? 'Creada' : 'Actualizada'} sucursal: ${branch.name}`);
     }
   },
 
   deleteBranch: async (id: string) => {
-    await supabase.from('branches').delete().eq('id', id);
+    const { error } = await supabase.from('branches').delete().eq('id', id);
+    if (error) {
+      console.error('Error deleting branch:', error);
+      throw error;
+    } else {
+      await db.logAuditAction('ELIMINAR', 'Sucursal', `Eliminada sucursal ID: ${id}`);
+    }
   },
 
   // Quiz pass check

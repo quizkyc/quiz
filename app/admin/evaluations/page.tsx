@@ -17,6 +17,7 @@ export default function EvaluationsPage() {
   const [shuffleQuestions, setShuffleQuestions] = useState(false);
   const [shuffleOptions, setShuffleOptions] = useState(false);
   const [limitQuestions, setLimitQuestions] = useState(0);
+  const [status, setStatus] = useState<'active' | 'closed'>('active');
 
   useEffect(() => {
     const fetchEvaluations = async () => {
@@ -37,6 +38,7 @@ export default function EvaluationsPage() {
       setShuffleQuestions(evalItem.shuffleQuestions);
       setShuffleOptions(evalItem.shuffleOptions);
       setLimitQuestions(evalItem.limitQuestions);
+      setStatus(evalItem.status || 'active');
     } else {
       setEditingEval(null);
       setTitle('');
@@ -47,6 +49,7 @@ export default function EvaluationsPage() {
       setShuffleQuestions(true);
       setShuffleOptions(true);
       setLimitQuestions(0);
+      setStatus('active');
     }
     setShowModal(true);
   };
@@ -151,7 +154,8 @@ export default function EvaluationsPage() {
       shuffleQuestions,
       shuffleOptions,
       limitQuestions,
-      createdAt: editingEval?.createdAt || new Date().toISOString()
+      createdAt: editingEval?.createdAt || new Date().toISOString(),
+      status
     };
 
     await db.saveEvaluation(newEval);
@@ -163,6 +167,19 @@ export default function EvaluationsPage() {
   const handleDelete = async (id: string) => {
     if (confirm('¿Estás seguro de eliminar este módulo?')) {
       await db.deleteEvaluation(id);
+      const data = await db.getEvaluations();
+      setEvaluations(data);
+    }
+  };
+
+  const handleToggleStatus = async (evalItem: Evaluation) => {
+    const newStatus = evalItem.status === 'active' ? 'closed' : 'active';
+    const message = newStatus === 'closed' 
+      ? '¿Estás seguro de cerrar este módulo? Los usuarios ya no podrán realizarlo y se habilitarán los reportes para supervisores.'
+      : '¿Deseas reactivar este módulo?';
+    
+    if (confirm(message)) {
+      await db.saveEvaluation({ ...evalItem, status: newStatus });
       const data = await db.getEvaluations();
       setEvaluations(data);
     }
@@ -189,11 +206,21 @@ export default function EvaluationsPage() {
                   <FileText size={24} />
                 </div>
                 <div>
-                  <h3>{evalItem.title}</h3>
+                  <div className="flex-row align-center gap-2">
+                    <h3>{evalItem.title}</h3>
+                    <span className={`status-tag ${evalItem.status}`}>
+                      {evalItem.status === 'active' ? 'En Curso' : 'Finalizado'}
+                    </span>
+                  </div>
                   <p className="text-muted">{evalItem.questions.length} preguntas registradas</p>
                 </div>
               </div>
               <div className="card-actions">
+                {evalItem.status === 'active' ? (
+                  <button className="btn-status-toggle close" onClick={() => handleToggleStatus(evalItem)}>Cerrar Módulo</button>
+                ) : (
+                  <button className="btn-status-toggle open" onClick={() => handleToggleStatus(evalItem)}>Reabrir</button>
+                )}
                 <button className="action-btn" onClick={() => openModal(evalItem)} title="Editar"><Edit2 size={16} /></button>
                 <button className="action-btn" style={{ color: 'var(--error)' }} onClick={() => handleDelete(evalItem.id)} title="Eliminar"><Trash2 size={16} /></button>
               </div>
@@ -299,7 +326,20 @@ export default function EvaluationsPage() {
                 </section>
 
                 <section className="form-section integrity-settings">
-                  <h3>Ajustes de Integridad</h3>
+                  <div className="flex-row justify-between align-center mb-4">
+                    <h3>Ajustes de Integridad</h3>
+                    <div className="flex-row align-center gap-2">
+                      <span className="text-xs font-800 text-muted">ESTADO DEL MÓDULO:</span>
+                      <select 
+                        className="input-premium py-1 w-auto" 
+                        value={status} 
+                        onChange={(e) => setStatus(e.target.value as 'active' | 'closed')}
+                      >
+                        <option value="active">Activo (En Curso)</option>
+                        <option value="closed">Cerrado (Finalizado)</option>
+                      </select>
+                    </div>
+                  </div>
                   <div className="integrity-grid">
                     <div className="flex-row gap-4 flex-1">
                       <label className="toggle-label">
@@ -443,12 +483,16 @@ export default function EvaluationsPage() {
         .input-premium {
           width: 100%;
           padding: 0.875rem 1.25rem;
-          background: rgba(255, 255, 255, 0.8);
+          background: rgba(255, 255, 255, 1);
           border: 1px solid #e2e8f0;
           border-radius: var(--radius-md);
           font-family: inherit;
           font-size: 0.95rem;
           transition: 0.2s;
+        }
+        .input-premium option {
+          background-color: white;
+          color: var(--navy-deep);
         }
         .input-premium:focus {
           outline: none;
@@ -567,6 +611,31 @@ export default function EvaluationsPage() {
 
         .markdown-editor { font-family: 'Monaco', monospace; line-height: 1.6; }
         .shadow-lg { box-shadow: var(--shadow-lg); }
+
+        .status-tag {
+          padding: 0.2rem 0.6rem;
+          border-radius: 4px;
+          font-size: 0.65rem;
+          font-weight: 800;
+          text-transform: uppercase;
+        }
+        .status-tag.active { background: #dcfce7; color: #15803d; }
+        .status-tag.closed { background: #f1f5f9; color: #64748b; }
+
+        .btn-status-toggle {
+          padding: 0.5rem 0.875rem;
+          border-radius: 8px;
+          font-size: 0.75rem;
+          font-weight: 700;
+          border: 1px solid #e2e8f0;
+          background: white;
+          cursor: pointer;
+          transition: 0.2s;
+        }
+        .btn-status-toggle.close:hover { background: #fee2e2; color: #ef4444; border-color: #ef4444; }
+        .btn-status-toggle.open:hover { background: #dcfce7; color: #15803d; border-color: #15803d; }
+        
+        .py-1 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
 
       `}</style>
     </div>

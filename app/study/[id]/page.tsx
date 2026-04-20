@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { db, User, Evaluation } from '@/lib/db';
 import { useRouter, useParams } from 'next/navigation';
-import { ArrowLeft, BookOpen, FileText, CheckCircle, ExternalLink } from 'lucide-react';
+import { ArrowLeft, BookOpen, FileText, CheckCircle, ExternalLink, AlertCircle, ChevronRight } from 'lucide-react';
 
 export default function StudyPage() {
   const [user, setUser] = useState<User | null>(null);
@@ -33,114 +33,280 @@ export default function StudyPage() {
   if (!user || !evaluation) return null;
 
   return (
-    <div className="study-container animate-reveal">
-      <header className="study-header">
-        <button className="icon-btn-text" onClick={() => router.push('/dashboard')}>
-          <ArrowLeft size={20} /> Volver al Dashboard
-        </button>
-        <div className="study-meta">
-          <BookOpen size={24} className="text-secondary" />
-          <h1>Material de Estudio: {evaluation.title}</h1>
+    <div className="study-wrapper">
+      <header className="study-nav glass-nav">
+        <div className="nav-container">
+          <button className="back-link" onClick={() => router.push('/dashboard')}>
+            <ArrowLeft size={18} />
+            <span>Volver al Panel</span>
+          </button>
+          <div className="nav-title">
+            <BookOpen size={24} className="text-secondary" />
+            <h1>{evaluation.title}</h1>
+          </div>
+          <div className="nav-spacer"></div>
         </div>
       </header>
 
-      <main className="study-content-wrapper">
-        <div className="study-layout">
-          <aside className="study-sidebar">
-            <div className="premium-card">
-              <h3>Progreso Sugerido</h3>
-              <ul className="progress-checklist">
-                <li className="done"><CheckCircle size={16} /> Lectura de Normativa</li>
-                <li><FileText size={16} /> Revisión de Casos</li>
-                <li><CheckCircle size={16} /> Evaluación Final</li>
-              </ul>
-              <div className="alert-box mt-4">
-                <p><strong>Nota:</strong> Al iniciar la evaluación, este material dejará de estar disponible para asegurar la integridad de la prueba.</p>
+      <main className="study-layout container">
+        <aside className="study-sidebar">
+          <div className="glass-card sidebar-card animate-reveal stagger-1">
+            <div className="card-header-icon">
+              <CheckCircle size={20} className="text-secondary" />
+              <h3>Ruta de Aprendizaje</h3>
+            </div>
+            <ul className="learning-steps">
+              <li className="completed">
+                <div className="step-dot"></div>
+                <span>Lectura de Material</span>
+              </li>
+              <li className="active">
+                <div className="step-dot"></div>
+                <span>Análisis de Casos</span>
+              </li>
+              <li>
+                <div className="step-dot"></div>
+                <span>Evaluación Final</span>
+              </li>
+            </ul>
+            
+            <div className="warning-banner mt-6">
+              <AlertCircle size={16} />
+              <p>El material no estará disponible durante el examen.</p>
+            </div>
+          </div>
+
+          {evaluation.materials && evaluation.materials.length > 0 && (
+            <div className="glass-card sidebar-card mt-6 animate-reveal stagger-2">
+              <div className="card-header-icon">
+                <FileText size={20} className="text-secondary" />
+                <h3>Documentos Oficiales</h3>
+              </div>
+              <div className="material-downloads mt-4">
+                {evaluation.materials.map((mat, idx) => (
+                  <button 
+                    key={idx} 
+                    className="download-pill"
+                    onClick={() => {
+                      const link = document.createElement('a');
+                      link.href = mat.data;
+                      link.download = mat.name;
+                      document.body.appendChild(link);
+                      link.click();
+                      document.body.removeChild(link);
+                    }}
+                  >
+                    <span className="truncate">{mat.name}</span>
+                    <ExternalLink size={14} />
+                  </button>
+                ))}
               </div>
             </div>
+          )}
+        </aside>
 
-            {evaluation.materials && evaluation.materials.length > 0 && (
-              <div className="premium-card mt-4 pdf-alert bg-secondary text-primary">
-                <h4><FileText size={18} /> Materiales del Curso</h4>
-                <p className="text-xs mb-3">Este módulo incluye documentos técnicos oficiales.</p>
-                <div className="flex-column gap-2">
-                  {evaluation.materials.map((mat, idx) => (
-                    <button 
-                      key={idx} 
-                      className="btn btn-primary w-full text-xs flex-row justify-between align-center"
-                      onClick={() => {
-                        const link = document.createElement('a');
-                        link.href = mat.data;
-                        link.download = mat.name;
-                        document.body.appendChild(link);
-                        link.click();
-                        document.body.removeChild(link);
-                      }}
-                    >
-                      <span className="truncate" style={{ maxWidth: '180px' }}>{mat.name}</span>
-                      <ExternalLink size={14} />
-                    </button>
-                  ))}
+        <section className="study-main animate-reveal stagger-1">
+          <div className="glass-card material-content">
+            <div className="content-inner">
+              {evaluation.studyText ? (
+                evaluation.studyText.split('\n').map((line, i) => {
+                  if (line.startsWith('## ')) return <h2 key={i} className="content-h2">{line.replace('## ', '')}</h2>;
+                  if (line.startsWith('### ')) return <h3 key={i} className="content-h3">{line.replace('### ', '')}</h3>;
+                  if (line.startsWith('* ')) return (
+                    <div key={i} className="content-li">
+                      <div className="bullet"></div>
+                      <span>{line.replace('* ', '')}</span>
+                    </div>
+                  );
+                  if (line.trim() === '') return <div key={i} className="content-spacer"></div>;
+                  return <p key={i} className="content-p">{line}</p>;
+                })
+              ) : (
+                <div className="empty-state">
+                   <BookOpen size={48} />
+                   <p>No hay contenido disponible para este módulo.</p>
                 </div>
-              </div>
-            )}
-          </aside>
-
-          <article className="study-main-material">
-            <div className="premium-card material-body">
-              <div className="markdown-content">
-                {evaluation.studyText ? (
-                  evaluation.studyText.split('\n').map((line, i) => {
-                    if (line.startsWith('## ')) return <h2 key={i}>{line.replace('## ', '')}</h2>;
-                    if (line.startsWith('### ')) return <h3 key={i}>{line.replace('### ', '')}</h3>;
-                    if (line.startsWith('* ')) return <li key={i}>{line.replace('* ', '')}</li>;
-                    return <p key={i}>{line}</p>;
-                  })
-                ) : (
-                  <p className="text-muted">No hay material de texto disponible para este módulo.</p>
-                )}
-              </div>
+              )}
             </div>
 
-            <div className="study-actions mt-8">
-              <button className="btn btn-secondary btn-large" onClick={() => router.push(`/quiz?id=${evaluation.id}`)}>
-                Entendido, Iniciar Evaluación ahora
+            <div className="study-footer">
+              <div className="footer-gradient"></div>
+              <button 
+                className="btn-start-exam animate-pulse-gold" 
+                onClick={() => router.push(`/quiz?id=${evaluation.id}`)}
+              >
+                <span>Entendido, Iniciar Evaluación</span>
+                <ChevronRight size={20} />
               </button>
             </div>
-          </article>
-        </div>
+          </div>
+        </section>
       </main>
 
       <style jsx>{`
-        .study-container { min-height: 100vh; background: #f8fafc; }
-        .study-header { background: white; padding: 1.5rem 2rem; border-bottom: 1px solid rgba(0,0,0,0.05); display: flex; align-items: center; justify-content: space-between; }
-        .study-meta { display: flex; align-items: center; gap: 1rem; }
-        .study-meta h1 { font-size: 1.5rem; margin: 0; }
-        
-        .study-content-wrapper { max-width: 1200px; margin: 0 auto; padding: 3rem 2rem; }
-        .study-layout { display: grid; grid-template-columns: 320px 1fr; gap: 2.5rem; }
-        
-        .progress-checklist { list-style: none; padding: 0; margin-top: 1rem; }
-        .progress-checklist li { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 0; font-size: 0.9rem; color: #94a3b8; border-bottom: 1px solid rgba(0,0,0,0.05); }
-        .progress-checklist li.done { color: var(--accent); }
-        
-        .alert-box { background: #fffbeb; border: 1px solid #fef3c7; color: #92400e; padding: 1rem; border-radius: 8px; font-size: 0.85rem; }
-        .pdf-alert { border: none !important; }
-        .pdf-alert h4 { color: inherit; margin-bottom: 0.5rem; }
+        .study-wrapper {
+          min-height: 100vh;
+          background: var(--navy-deep);
+          color: white;
+          padding-top: 80px;
+        }
 
-        .material-body { padding: 3rem; min-height: 500px; }
-        .markdown-content h2 { margin-top: 2rem; border-bottom: 2px solid var(--secondary); padding-bottom: 0.5rem; margin-bottom: 1.5rem; }
-        .markdown-content h3 { margin-top: 1.5rem; margin-bottom: 1rem; color: var(--primary); }
-        .markdown-content p { margin-bottom: 1.25rem; color: #334155; line-height: 1.8; }
-        .markdown-content li { margin-bottom: 0.5rem; margin-left: 1.5rem; }
+        .glass-nav {
+          position: fixed;
+          top: 0;
+          left: 0;
+          right: 0;
+          height: 80px;
+          background: rgba(2, 6, 23, 0.8);
+          backdrop-filter: blur(20px);
+          border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+          z-index: 1000;
+        }
 
-        .btn-large { padding: 1.25rem 3rem; font-size: 1.1rem; border-radius: 99px; }
-        .study-actions { text-align: center; }
+        .nav-container {
+          max-width: 1400px;
+          margin: 0 auto;
+          height: 100%;
+          display: flex;
+          align-items: center;
+          padding: 0 2rem;
+          justify-content: space-between;
+        }
 
-        @media (max-width: 968px) {
+        .back-link {
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+          background: none;
+          border: none;
+          color: rgba(255, 255, 255, 0.5);
+          font-weight: 600;
+          cursor: pointer;
+          transition: 0.3s;
+        }
+        .back-link:hover { color: white; transform: translateX(-4px); }
+
+        .nav-title { display: flex; align-items: center; gap: 1rem; }
+        .nav-title h1 { font-size: 1.25rem; margin: 0; color: white; letter-spacing: -0.02em; }
+        .nav-spacer { width: 120px; }
+
+        .study-layout {
+          max-width: 1300px;
+          margin: 0 auto;
+          padding: 3rem 2rem;
+          display: grid;
+          grid-template-columns: 320px 1fr;
+          gap: 3rem;
+          align-items: start;
+        }
+
+        .glass-card {
+          background: rgba(255, 255, 255, 0.03);
+          backdrop-filter: blur(12px);
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          border-radius: 20px;
+          padding: 2rem;
+        }
+
+        .card-header-icon { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem; }
+        .card-header-icon h3 { font-size: 1rem; font-weight: 800; color: white; margin: 0; text-transform: uppercase; letter-spacing: 0.05em; }
+
+        .learning-steps { list-style: none; padding: 0; }
+        .learning-steps li { display: flex; align-items: center; gap: 1rem; padding: 1rem 0; color: rgba(255, 255, 255, 0.3); font-weight: 600; font-size: 0.9rem; position: relative; }
+        .learning-steps li:not(:last-child)::after { content: ''; position: absolute; left: 4px; top: 2rem; bottom: -0.5rem; width: 1px; background: rgba(255, 255, 255, 0.1); }
+        .step-dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+        
+        .learning-steps li.completed { color: var(--accent); }
+        .learning-steps li.active { color: white; }
+        .learning-steps li.active .step-dot { box-shadow: 0 0 10px var(--gold-refined); background: var(--gold-refined); }
+
+        .warning-banner {
+          background: rgba(197, 160, 46, 0.1);
+          border: 1px solid rgba(197, 160, 46, 0.2);
+          padding: 1rem;
+          border-radius: 12px;
+          display: flex;
+          gap: 0.75rem;
+          color: var(--gold-refined);
+          font-size: 0.8rem;
+          font-weight: 600;
+        }
+
+        .material-downloads { display: flex; flex-direction: column; gap: 0.5rem; }
+        .download-pill {
+          background: rgba(255, 255, 255, 0.05);
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          color: white;
+          padding: 0.75rem 1rem;
+          border-radius: 12px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          cursor: pointer;
+          transition: 0.3s;
+          font-size: 0.85rem;
+        }
+        .download-pill:hover { background: rgba(255, 255, 255, 0.1); border-color: var(--gold-refined); }
+
+        .material-content { padding: 0; min-height: 600px; display: flex; flex-direction: column; }
+        .content-inner { padding: 4rem; flex-grow: 1; }
+
+        .content-h2 { font-size: 2rem; font-weight: 800; margin-bottom: 2rem; color: white; border-bottom: 2px solid var(--gold-glow); padding-bottom: 0.5rem; }
+        .content-h3 { font-size: 1.25rem; font-weight: 700; margin-top: 2rem; margin-bottom: 1rem; color: var(--gold-refined); }
+        .content-p { font-size: 1.1rem; line-height: 1.8; color: rgba(255, 255, 255, 0.7); margin-bottom: 1.5rem; text-wrap: pretty; }
+        .content-li { display: flex; gap: 1rem; margin-bottom: 1rem; color: rgba(255, 255, 255, 0.7); font-size: 1.05rem; }
+        .bullet { min-width: 6px; height: 6px; background: var(--gold-refined); border-radius: 50%; margin-top: 0.7rem; }
+        .content-spacer { height: 2rem; }
+
+        .study-footer {
+          padding: 3rem 4rem;
+          border-top: 1px solid rgba(255, 255, 255, 0.05);
+          position: relative;
+          background: rgba(2, 6, 23, 0.4);
+          display: flex;
+          justify-content: center;
+        }
+
+        .btn-start-exam {
+          background: linear-gradient(135deg, var(--gold-refined) 0%, #eab308 100%);
+          color: var(--navy-deep);
+          padding: 1.25rem 3.5rem;
+          border-radius: 99px;
+          font-size: 1.15rem;
+          font-weight: 800;
+          border: none;
+          display: flex;
+          align-items: center;
+          gap: 1rem;
+          cursor: pointer;
+          transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+          box-shadow: 0 10px 30px rgba(197, 160, 46, 0.3);
+        }
+        .btn-start-exam:hover { transform: translateY(-4px) scale(1.05); box-shadow: 0 20px 40px rgba(197, 160, 46, 0.4); }
+
+        .empty-state {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          height: 300px;
+          color: rgba(255, 255, 255, 0.2);
+          gap: 1rem;
+        }
+
+        @keyframes pulse-gold {
+          0% { box-shadow: 0 0 0 0 rgba(197, 160, 46, 0.4); }
+          70% { box-shadow: 0 0 0 20px rgba(197, 160, 46, 0); }
+          100% { box-shadow: 0 0 0 0 rgba(197, 160, 46, 0); }
+        }
+        .animate-pulse-gold { animation: pulse-gold 2s infinite; }
+
+        @media (max-width: 1024px) {
           .study-layout { grid-template-columns: 1fr; }
           .study-sidebar { order: 2; }
-          .study-main-material { order: 1; }
+          .study-main { order: 1; }
+          .content-inner { padding: 2.5rem; }
+          .content-h2 { font-size: 1.5rem; }
         }
       `}</style>
     </div>
