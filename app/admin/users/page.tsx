@@ -1,12 +1,13 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { db, User, Branch } from '@/lib/db';
-import { Plus, Edit2, Trash2, X } from 'lucide-react';
+import { Plus, Edit2, Trash2, X, Search } from 'lucide-react';
 
 export default function UsersPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [formData, setFormData] = useState({ 
     username: '', 
@@ -78,6 +79,11 @@ export default function UsersPage() {
     return branches.find(b => b.id === id)?.name || 'Sucursal eliminada';
   };
 
+  const filteredUsers = users.filter(user => 
+    user.fullName.toLowerCase().includes(searchQuery.toLowerCase()) || 
+    user.username.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
   return (
     <div className="admin-page-wrapper">
       <header className="flex-row justify-between align-center mb-10 animate-reveal">
@@ -91,6 +97,17 @@ export default function UsersPage() {
       </header>
 
       <div className="glass-card table-container animate-reveal stagger-1">
+        <div className="table-header mb-6 flex-row justify-end">
+          <div className="search-box">
+            <Search size={16} className="text-muted mr-2" />
+            <input 
+              type="text" 
+              placeholder="Buscar por usuario o nombre..." 
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+        </div>
         <div className="table-responsive">
           <table className="glass-table">
             <thead>
@@ -103,7 +120,8 @@ export default function UsersPage() {
               </tr>
             </thead>
             <tbody>
-              {users.map((user, idx) => (
+              {filteredUsers.length > 0 ? (
+                filteredUsers.map((user, idx) => (
                 <tr key={user.id} className={`animate-reveal stagger-${(idx % 3) + 1}`}>
                   <td className="font-800" style={{ color: 'white' }}>{user.fullName}</td>
                   <td className="text-muted">{user.username}</td>
@@ -125,7 +143,11 @@ export default function UsersPage() {
                     </div>
                   </td>
                 </tr>
-              ))}
+              ))) : (
+                <tr>
+                  <td colSpan={5} className="text-center p-8 text-muted">No se encontraron usuarios que coincidan con la búsqueda.</td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
@@ -221,14 +243,22 @@ export default function UsersPage() {
 
         .text-muted { color: rgba(255, 255, 255, 0.4); font-size: 0.85rem; }
         .mb-10 { margin-bottom: 2.5rem; }
+        .mb-6 { margin-bottom: 1.5rem; }
+        .p-8 { padding: 2rem; }
+        .mr-2 { margin-right: 0.5rem; }
 
         .glass-card {
           background: rgba(255, 255, 255, 0.03);
           backdrop-filter: blur(12px);
           border: 1px solid rgba(255, 255, 255, 0.08);
           border-radius: 20px;
-          padding: 1rem;
+          padding: 1.5rem;
         }
+
+        .search-box { display: flex; align-items: center; background: rgba(0, 0, 0, 0.2); border: 1px solid rgba(255, 255, 255, 0.1); padding: 0.6rem 1rem; border-radius: 12px; width: 320px; transition: 0.3s; }
+        .search-box:focus-within { border-color: var(--secondary); box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15); }
+        .search-box input { background: transparent; border: none; color: white; outline: none; width: 100%; font-size: 0.85rem; }
+        .search-box input::placeholder { color: rgba(255, 255, 255, 0.3); }
 
         .glass-table { width: 100%; border-collapse: collapse; }
         .glass-table th { text-align: left; padding: 1.25rem 1.5rem; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: rgba(255, 255, 255, 0.3); border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
