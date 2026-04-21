@@ -6,9 +6,14 @@ import { db } from '@/lib/db';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { User as UserType } from '@/lib/db';
-import { Home } from 'lucide-react';
+import { Home, X } from 'lucide-react';
 
-export default function Sidebar() {
+interface SidebarProps {
+  isOpen?: boolean;
+  setIsOpen?: (open: boolean) => void;
+}
+
+export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
 
@@ -36,13 +41,29 @@ export default function Sidebar() {
   const filteredNavItems = allNavItems.filter(item => item.role === 'any' || isAdmin);
 
   return (
-    <aside className="sidebar">
-      <div className="brand-wrapper">
-        <div className="icon-box-gold">
-          <ShieldCheck size={28} />
+    <>
+      {/* Overlay for mobile */}
+      {isOpen && (
+        <div 
+          className="sidebar-overlay" 
+          onClick={() => setIsOpen && setIsOpen(false)}
+        />
+      )}
+      
+      <aside className={`sidebar ${isOpen ? 'open' : ''}`}>
+        <div className="brand-wrapper">
+          <div className="icon-box-gold">
+            <ShieldCheck size={28} />
+          </div>
+          <h1>Compliance Hub</h1>
+          {/* Close button for mobile */}
+          <button 
+            className="mobile-close-btn" 
+            onClick={() => setIsOpen && setIsOpen(false)}
+          >
+            <X size={24} />
+          </button>
         </div>
-        <h1>Compliance Hub</h1>
-      </div>
       
       <nav className="flex-grow mt-8">
         {filteredNavItems.map((item) => {
@@ -53,6 +74,7 @@ export default function Sidebar() {
               key={item.href} 
               href={item.href}
               className={`nav-item ${isActive ? 'active' : ''}`}
+              onClick={() => setIsOpen && setIsOpen(false)}
             >
               <Icon size={20} />
               <span>{item.name}</span>
@@ -60,7 +82,11 @@ export default function Sidebar() {
           );
         })}
         {user?.role === 'supervisor' && (
-          <Link href="/dashboard" className="nav-item dashboard-return">
+          <Link 
+            href="/dashboard" 
+            className="nav-item dashboard-return"
+            onClick={() => setIsOpen && setIsOpen(false)}
+          >
             <Home size={20} />
             <span>Mi Dashboard</span>
           </Link>
@@ -84,6 +110,34 @@ export default function Sidebar() {
           left: 0;
           top: 0;
           z-index: 100;
+          background: var(--navy-deep);
+          border-right: 1px solid rgba(255, 255, 255, 0.05);
+          transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .sidebar-overlay {
+          display: none;
+          position: fixed;
+          inset: 0;
+          background: rgba(0, 0, 0, 0.5);
+          backdrop-filter: blur(4px);
+          z-index: 90;
+        }
+
+        .mobile-close-btn {
+          display: none;
+          background: none;
+          border: none;
+          color: rgba(255, 255, 255, 0.5);
+          cursor: pointer;
+          margin-left: auto;
+        }
+
+        .brand-wrapper {
+          display: flex;
+          align-items: center;
+          gap: 1rem;
+          padding: 2rem 1.5rem;
         }
 
         .sidebar-footer {
@@ -121,7 +175,29 @@ export default function Sidebar() {
           background: rgba(212, 175, 55, 0.1);
           color: white;
         }
+
+        @media (max-width: 768px) {
+          .sidebar {
+            transform: translateX(-100%);
+            width: 80%;
+            max-width: 320px;
+            box-shadow: 20px 0 50px rgba(0, 0, 0, 0.5);
+          }
+          
+          .sidebar.open {
+            transform: translateX(0);
+          }
+
+          .sidebar-overlay {
+            display: block;
+          }
+
+          .mobile-close-btn {
+            display: block;
+          }
+        }
       `}</style>
     </aside>
+    </>
   );
 }
