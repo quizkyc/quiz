@@ -11,14 +11,17 @@ import {
   Award,
   Calendar,
   ChevronRight,
-  TrendingUp
+  TrendingUp,
+  Printer
 } from 'lucide-react';
+import Certificate from '@/components/Certificate';
 
 export default function OperatorDashboard() {
   const [user, setUser] = useState<User | null>(null);
   const [attempts, setAttempts] = useState<Attempt[]>([]);
   const [evaluations, setEvaluations] = useState<Evaluation[]>([]);
   const [isAuthorized, setIsAuthorized] = useState(false);
+  const [selectedAttempt, setSelectedAttempt] = useState<Attempt | null>(null);
   const router = useRouter();
 
   const fetchData = async () => {
@@ -108,7 +111,8 @@ export default function OperatorDashboard() {
             
             <div className="eval-cards-container">
               {evaluations.map((evalItem, idx) => {
-                const userHasPassed = attempts.some(a => a.quizId === evalItem.id && a.score >= 70);
+                const passingAttempt = attempts.find(a => a.quizId === evalItem.id && a.score >= 70);
+                const userHasPassed = !!passingAttempt;
                 const isClosed = evalItem.status === 'closed';
                 const hasPassed = userHasPassed || isClosed;
                 
@@ -133,7 +137,7 @@ export default function OperatorDashboard() {
                         <p>{evalItem.description}</p>
                      </div>
 
-                     <div className="eval-footer">
+                     <div className="eval-footer" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                         {isClosed ? (
                           <div className="closed-info">
                              Módulo finalizado para esta sucursal.
@@ -145,6 +149,15 @@ export default function OperatorDashboard() {
                             onClick={() => router.push(`/study/${evalItem.id}`)}
                           >
                             {hasPassed ? 'Repasar Material' : 'Iniciar Capacitación'}
+                          </button>
+                        )}
+                        {userHasPassed && passingAttempt && (
+                          <button 
+                            className="btn-primary w-full gold"
+                            onClick={() => { setSelectedAttempt(passingAttempt); setTimeout(() => window.print(), 100); }}
+                            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
+                          >
+                            <Printer size={18} /> Imprimir Diploma
                           </button>
                         )}
                      </div>
@@ -212,6 +225,19 @@ export default function OperatorDashboard() {
           </aside>
         </section>
       </main>
+
+      {/* Hidden Certificate for Printing */}
+      {selectedAttempt && (
+        <div className="print-only">
+          <Certificate 
+            userName={user.fullName} 
+            quizTitle={evaluations.find(e => e.id === selectedAttempt.quizId)?.title || ''} 
+            date={selectedAttempt.date} 
+            score={selectedAttempt.score}
+            hash={selectedAttempt.id}
+          />
+        </div>
+      )}
 
       <style jsx>{`
         .dashboard-wrapper {
@@ -367,6 +393,15 @@ export default function OperatorDashboard() {
           .sidebar-col { order: 2; }
           .main-col { order: 1; }
           .hero-content h1 { font-size: 2.25rem; }
+        }
+
+        @media (max-width: 768px) {
+          .dashboard-content { padding: 1.5rem 1rem; }
+          .nav-container { padding: 0 1rem; }
+          .eval-cards-container { grid-template-columns: 1fr; }
+          .glass-nav { height: 70px; }
+          .dashboard-wrapper { padding-top: 70px; }
+          .user-profile-badge { display: none; } /* Hide name on mobile header to save space */
         }
       `}</style>
     </div>

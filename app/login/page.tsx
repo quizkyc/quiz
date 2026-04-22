@@ -16,7 +16,7 @@ export default function LoginPage() {
     const user = await db.login(username, password);
     if (user) {
       if (user.role === 'admin') {
-        router.push('/admin/users');
+        router.push('/admin/overview');
       } else {
         router.push('/dashboard');
       }

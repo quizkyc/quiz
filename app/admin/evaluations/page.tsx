@@ -637,6 +637,17 @@ export default function EvaluationsPage() {
         
         .py-1 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
 
+        @media (max-width: 768px) {
+          .admin-page-wrapper { padding: 0.5rem; }
+          header.flex-row { flex-direction: column; align-items: flex-start; gap: 1rem; }
+          .grid-layout { grid-template-columns: 1fr; }
+          .premium-card { padding: 1.5rem; }
+          .modal-header { padding: 1.5rem; }
+          .modal-body { padding: 1.5rem; }
+          .eval-footer { flex-direction: column; align-items: flex-start; }
+          .card-actions { width: 100%; justify-content: flex-end; margin-top: 1rem; }
+          .eval-card-header .flex-row { flex-direction: column; align-items: flex-start; }
+        }
       `}</style>
     </div>
   );

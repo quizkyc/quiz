@@ -450,6 +450,17 @@ export default function ReportsPage() {
           color: #cbd5e1;
         }
         .matrix-lock span { font-size: 0.65rem; font-weight: 800; }
+
+        @media (max-width: 768px) {
+          header.flex-row { flex-direction: column; align-items: flex-start; gap: 1rem; }
+          .tabs-premium { flex-wrap: wrap; }
+          .tab-item { width: 100%; justify-content: center; }
+          .glass-modal { padding: 0; }
+          .modal-header { padding: 1.5rem; }
+          .modal-body { padding: 1.5rem; }
+          .modal-footer { padding: 1rem 1.5rem; }
+          .premium-card { padding: 1rem; }
+        }
       `}</style>
     </div>
   );

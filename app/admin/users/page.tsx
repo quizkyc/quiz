@@ -302,6 +302,19 @@ export default function UsersPage() {
         .btn-gold-action:hover { transform: translateY(-2px); box-shadow: 0 15px 30px rgba(197, 160, 46, 0.3); }
 
         .shadow-gold { box-shadow: 0 8px 20px rgba(197, 160, 46, 0.2); }
+
+        @media (max-width: 768px) {
+          .admin-page-wrapper { padding: 0.5rem; }
+          header.flex-row { flex-direction: column; align-items: flex-start; gap: 1rem; }
+          .search-box { width: 100%; max-width: 100%; }
+          .table-header { flex-direction: column; align-items: stretch; }
+          .form-grid { grid-template-columns: 1fr; }
+          .form-group.span-2 { grid-column: auto; }
+          .modal-header { padding: 1.5rem; }
+          .modal-body { padding: 1.5rem; }
+          .glass-card { padding: 1rem; }
+          .modal-footer-actions { flex-direction: column; }
+        }
       `}</style>
     </div>
   );

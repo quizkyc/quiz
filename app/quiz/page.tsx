@@ -367,6 +367,17 @@ function QuizContent() {
         .mt-8 { margin-top: 2rem; }
         .text-center { text-align: center; }
         .justify-center { justify-content: center; }
+
+        @media (max-width: 768px) {
+          .quiz-container { padding: 1rem; }
+          .quiz-header { flex-direction: column; align-items: flex-start; gap: 1rem; padding: 1rem; }
+          .quiz-header .flex-row { width: 100%; justify-content: space-between; }
+          .question-header h2 { font-size: 1.25rem; margin-bottom: 1.5rem; }
+          .option-btn { padding: 1rem; font-size: 1rem; gap: 1rem; }
+          .result-card { padding: 2rem 1rem; }
+          .score-value { font-size: 3rem; }
+          .score-display { padding: 1rem; margin: 1rem 0; }
+        }
       `}</style>
     </div>
   );

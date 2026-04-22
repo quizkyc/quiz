@@ -14,7 +14,7 @@ export default function AdminLayout({
     <div className="admin-layout">
       <Sidebar isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen} />
       <main className="admin-main">
-        <div className="mobile-header">
+        <div className="mobile-header no-print">
           <button className="menu-toggle" onClick={() => setIsSidebarOpen(true)}>
             <Menu size={24} />
           </button>
@@ -59,10 +59,17 @@ export default function AdminLayout({
         @media (max-width: 768px) {
           .admin-main {
             margin-left: 0;
-            padding: 1.5rem;
+            padding: 0;
+            background: var(--navy-deep);
+            min-height: 100vh;
           }
           .mobile-header {
             display: flex;
+            padding: 1.5rem 1rem;
+            margin-bottom: 0;
+            background: var(--navy-deep);
+            color: white;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
           }
         }
       `}</style>

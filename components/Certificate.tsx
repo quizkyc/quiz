@@ -12,15 +12,19 @@ interface CertificateProps {
 }
 
 export default function Certificate({ userName, quizTitle, date, score, hash }: CertificateProps) {
-  const [settings, setSettings] = useState({ isEnabled: true, companyName: 'Portal de Cumplimiento', companyLogo: '' });
+  const getInitialSettings = () => {
+    try {
+      if (typeof window !== 'undefined') {
+        const data = localStorage.getItem('appSettings');
+        if (data) return JSON.parse(data);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+    return { isEnabled: true, companyName: 'Portal de Cumplimiento', companyLogo: '' };
+  };
 
-  useEffect(() => {
-    const fetchSettings = async () => {
-      const data = await db.getSettings();
-      setSettings(data);
-    };
-    fetchSettings();
-  }, []);
+  const [settings, setSettings] = useState(getInitialSettings);
 
   return (
     <div className="certificate-paper">

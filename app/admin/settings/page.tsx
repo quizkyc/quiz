@@ -589,6 +589,21 @@ export default function SettingsPage() {
         .mt-6 { margin-top: 1.5rem; }
         .gap-5 { gap: 1.25rem; }
         .shadow-gold { box-shadow: 0 10px 15px -3px rgba(197, 160, 46, 0.2); }
+
+        @media (max-width: 768px) {
+          .animate-reveal { padding: 1rem; }
+          .flex-row.justify-between.align-center.mb-12 { flex-direction: column; align-items: flex-start; gap: 1rem; }
+          .settings-grid { grid-template-columns: 1fr; }
+          .flex-row.gap-8.align-start { flex-direction: column; align-items: center; gap: 1.5rem; }
+          .logo-preview-box-premium { width: 120px; height: 120px; }
+          .accordion-trigger { flex-direction: column; align-items: flex-start; padding: 1rem !important; gap: 1rem; }
+          .accordion-inner-padding { padding: 0 1rem 1rem 1rem !important; }
+          .premium-table td { padding: 1rem !important; }
+          .operator-row-card td > .flex-row { flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+          .auth-pill-btn { font-size: 0.7rem !important; padding: 0.6rem 1.2rem !important; }
+          .status-card { align-self: stretch; }
+          .table-wrapper-premium { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        }
       `}</style>
     </div>
   );

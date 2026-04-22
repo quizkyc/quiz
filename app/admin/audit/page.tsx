@@ -142,6 +142,15 @@ export default function AuditPage() {
         .badge-neutral { background: rgba(156, 163, 175, 0.1); color: #9ca3af; border-color: rgba(156, 163, 175, 0.2); }
 
         .module-badge { padding: 0.25rem 0.6rem; border-radius: 4px; background: rgba(255, 255, 255, 0.05); color: #cbd5e1; font-size: 0.75rem; font-weight: 600; border: 1px solid rgba(255, 255, 255, 0.1); }
+
+        @media (max-width: 768px) {
+          .admin-page-wrapper { padding: 0.5rem; overflow: hidden; width: 100%; }
+          header.flex-row { flex-direction: column; align-items: flex-start; gap: 1rem; }
+          .table-header { flex-direction: column; align-items: stretch; gap: 1rem; width: 100%; }
+          .search-box { width: 100%; max-width: 100%; }
+          .glass-card { padding: 1rem; width: 100%; max-width: 100vw; overflow: hidden; }
+          .table-responsive { width: 100%; overflow-x: auto; display: block; -webkit-overflow-scrolling: touch; }
+        }
       `}</style>
     </div>
   );
