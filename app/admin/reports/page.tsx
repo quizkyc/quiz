@@ -161,8 +161,13 @@ export default function ReportsPage() {
               </div>
             ))}
           </div>
-          <div className="modal-footer">
-            <button className="btn btn-secondary" style={{ background: '#f1f5f9', color: '#475569', boxShadow: 'none' }} onClick={() => setDetailAttempt(null)}>Cerrar Revisión</button>
+          <div className="modal-footer" style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <button className="btn btn-primary shadow-lg no-print" onClick={() => window.print()}>
+              <Printer size={18} /> Imprimir Revisión
+            </button>
+            <button className="btn btn-secondary no-print" style={{ background: '#f1f5f9', color: '#475569', boxShadow: 'none' }} onClick={() => setDetailAttempt(null)}>
+              Cerrar Revisión
+            </button>
           </div>
         </div>
       </div>
@@ -460,6 +465,25 @@ export default function ReportsPage() {
           .modal-body { padding: 1.5rem; }
           .modal-footer { padding: 1rem 1.5rem; }
           .premium-card { padding: 1rem; }
+        @media print {
+          body * { visibility: hidden; }
+          .glass-modal { position: static; background: none; backdrop-filter: none; padding: 0; }
+          .premium-modal, .premium-modal * { visibility: visible; }
+          .premium-modal {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: auto;
+            max-height: none !important;
+            margin: 0;
+            border: none;
+            box-shadow: none;
+            overflow: visible !important;
+          }
+          .modal-body { overflow: visible !important; height: auto; max-height: none !important; padding: 0 !important; }
+          .no-print { display: none !important; }
+          .question-card-premium { break-inside: avoid; margin-bottom: 2rem; }
         }
       `}</style>
     </div>
