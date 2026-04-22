@@ -31,7 +31,7 @@ export default function Certificate({ userName, quizTitle, date, score, hash }: 
       <div className="certificate-border">
         <div className="certificate-inner-border">
           {/* Header with Logo */}
-          <header className="certificate-header">
+          <div className="certificate-header">
             {settings.companyLogo ? (
               <img src={settings.companyLogo} alt="Company Logo" className="cert-logo" />
             ) : (
@@ -41,7 +41,7 @@ export default function Certificate({ userName, quizTitle, date, score, hash }: 
               </div>
             )}
             <div className="cert-id">CERTIFICADO ID: {hash.toUpperCase()}</div>
-          </header>
+          </div>
 
           {/* Body */}
           <section className="cert-body">
@@ -75,9 +75,13 @@ export default function Certificate({ userName, quizTitle, date, score, hash }: 
           </section>
 
           {/* Footer with Signatures */}
-          <footer className="cert-footer">
+          <div className="cert-footer">
             <div className="signature-box">
-              <div className="signature">Oficial de Cumplimiento</div>
+              {settings.companySignature ? (
+                <img src={settings.companySignature} alt="Firma Autorizada" className="cert-signature-img" />
+              ) : (
+                <div className="signature">Oficial de Cumplimiento</div>
+              )}
               <div className="signature-line"></div>
               <p>Firma Autorizada</p>
             </div>
@@ -94,7 +98,7 @@ export default function Certificate({ userName, quizTitle, date, score, hash }: 
               <div className="signature-line"></div>
               <p>{settings.companyName}</p>
             </div>
-          </footer>
+          </div>
 
           <div className="cert-footnote">
             Este certificado es un documento oficial emitido por el sistema de gestión de cumplimiento. 
@@ -113,7 +117,7 @@ export default function Certificate({ userName, quizTitle, date, score, hash }: 
           width: 297mm;
           height: 209mm; /* Slightly less than 210 to avoid extra page bleed */
           background: white;
-          padding: 15mm;
+          padding: 10mm;
           margin: 0 auto;
           box-sizing: border-box;
           position: relative;
@@ -134,7 +138,7 @@ export default function Certificate({ userName, quizTitle, date, score, hash }: 
         .certificate-inner-border {
           border: 2px solid var(--gold-refined);
           height: 100%;
-          padding: 10mm;
+          padding: 5mm 10mm;
           display: flex;
           flex-direction: column;
           justify-content: space-between;
@@ -147,41 +151,41 @@ export default function Certificate({ userName, quizTitle, date, score, hash }: 
           display: flex;
           justify-content: space-between;
           align-items: center;
-          margin-bottom: 30px;
+          margin-bottom: 10px;
         }
 
-        .cert-logo { max-height: 80px; max-width: 250px; object-fit: contain; }
+        .cert-logo { max-height: 70px; max-width: 200px; object-fit: contain; }
         .cert-logo-placeholder { display: flex; align-items: center; gap: 10px; color: var(--navy-base); font-weight: bold; }
         .cert-id { font-family: monospace; font-size: 10px; color: #94a3b8; }
 
         .cert-title {
-          font-size: 48px;
+          font-size: 38px;
           color: var(--navy-base);
           letter-spacing: 4px;
-          margin-bottom: 20px;
+          margin-bottom: 10px;
           font-weight: 800;
         }
 
-        .cert-subtitle { font-size: 20px; font-style: italic; color: #64748b; margin-bottom: 15px; }
+        .cert-subtitle { font-size: 16px; font-style: italic; color: #64748b; margin-bottom: 10px; }
         
         .cert-recipient {
-          font-size: 56px;
+          font-size: 48px;
           font-family: 'Great Vibes', cursive, serif; /* Note: In a real app we'd import a cursive font */
           color: var(--gold-refined);
-          margin-bottom: 30px;
+          margin-bottom: 15px;
           border-bottom: 1px solid #e2e8f0;
           display: inline-block;
           min-width: 60%;
         }
 
-        .cert-statement { font-size: 18px; line-height: 1.6; max-width: 80%; margin: 0 auto 20px; }
-        .cert-quiz-name { font-size: 28px; color: var(--navy-base); font-weight: 800; margin-bottom: 40px; }
+        .cert-statement { font-size: 14px; line-height: 1.6; max-width: 80%; margin: 0 auto 10px; }
+        .cert-quiz-name { font-size: 22px; color: var(--navy-base); font-weight: 800; margin-bottom: 20px; }
 
         .cert-details {
           display: flex;
           justify-content: center;
           gap: 60px;
-          margin-bottom: 40px;
+          margin-bottom: 20px;
         }
 
         .detail-item { display: flex; flex-direction: column; gap: 5px; }
@@ -198,6 +202,7 @@ export default function Certificate({ userName, quizTitle, date, score, hash }: 
         .signature-box { width: 220px; }
         .signature-line { border-top: 2px solid #0f172a; margin-top: 10px; margin-bottom: 10px; }
         .signature { font-family: cursive; font-size: 20px; }
+        .cert-signature-img { max-height: 50px; max-width: 180px; object-fit: contain; margin-bottom: 5px; }
         .signature-digital { color: #10b981; font-weight: 800; font-size: 12px; }
 
         .seal-circle {

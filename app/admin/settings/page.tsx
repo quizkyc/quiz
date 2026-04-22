@@ -13,6 +13,7 @@ export default function SettingsPage() {
   // Brand State
   const [companyName, setCompanyName] = useState('');
   const [companyLogo, setCompanyLogo] = useState('');
+  const [companySignature, setCompanySignature] = useState('');
 
   const fetchData = async () => {
     const [settings, allUsers, allBranches, auths] = await Promise.all([
@@ -25,7 +26,8 @@ export default function SettingsPage() {
     setIsEnabled(settings.isEnabled);
     setCompanyName(settings.companyName || '');
     setCompanyLogo(settings.companyLogo || '');
-    setUsers(allUsers.filter(u => u.role === 'user'));
+    setCompanySignature(settings.companySignature || '');
+    setUsers(allUsers.filter(u => u.role !== 'admin'));
     setBranches(allBranches);
     setAuthorizations(auths);
     
@@ -45,11 +47,11 @@ export default function SettingsPage() {
   const toggleMasterSwitch = async () => {
     const newVal = !isEnabled;
     setIsEnabled(newVal);
-    await db.saveSettings({ isEnabled: newVal, companyName, companyLogo });
+    await db.saveSettings({ isEnabled: newVal, companyName, companyLogo, companySignature });
   };
 
   const saveBrandSettings = async () => {
-    await db.saveSettings({ isEnabled, companyName, companyLogo });
+    await db.saveSettings({ isEnabled, companyName, companyLogo, companySignature });
     alert('Configuración institucional guardada correctamente.');
   };
 
@@ -78,8 +80,25 @@ export default function SettingsPage() {
     reader.readAsDataURL(file);
   };
 
-  const triggerUpload = () => {
-    document.getElementById('logo-upload-input')?.click();
+  const handleSignatureUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 1 * 1024 * 1024) {
+      alert('La firma es demasiado pesada. Máximo 1MB.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const base64 = event.target?.result as string;
+      setCompanySignature(base64);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const triggerUpload = (id: string = 'logo-upload-input') => {
+    document.getElementById(id)?.click();
   };
 
   const toggleBranch = (branchId: string) => {
@@ -130,7 +149,7 @@ export default function SettingsPage() {
               </div>
             </div>
             
-            <div className="flex-row gap-8 align-start mt-6">
+            <div className="flex-row gap-8 align-start mt-6" style={{ flexWrap: 'wrap' }}>
               <div className="logo-preview-container">
                 <input 
                   type="file" 
@@ -139,7 +158,7 @@ export default function SettingsPage() {
                   accept="image/*" 
                   onChange={handleLogoUpload} 
                 />
-                <div className="logo-preview-box-premium clickable" onClick={triggerUpload}>
+                <div className="logo-preview-box-premium clickable" onClick={() => triggerUpload('logo-upload-input')}>
                   {companyLogo ? (
                     <img src={companyLogo} alt="Logo Preview" />
                   ) : (
@@ -150,10 +169,35 @@ export default function SettingsPage() {
                   )}
                   <div className="upload-overlay">
                     <ImageIcon size={24} />
-                    <span>Cambiar</span>
+                    <span>Cambiar Logo</span>
                   </div>
                 </div>
                 <div className="logo-decor" />
+              </div>
+
+              <div className="logo-preview-container">
+                <input 
+                  type="file" 
+                  id="sig-upload-input" 
+                  hidden 
+                  accept="image/png, image/jpeg" 
+                  onChange={handleSignatureUpload} 
+                />
+                <div className="logo-preview-box-premium clickable" onClick={() => triggerUpload('sig-upload-input')} style={{ background: 'rgba(255,255,255,0.02)', border: '1px dashed var(--gold-refined)' }}>
+                  {companySignature ? (
+                    <img src={companySignature} alt="Firma Preview" style={{ filter: 'brightness(0) invert(1) opacity(0.8)' }} />
+                  ) : (
+                    <div className="placeholder-logo-premium">
+                      <ImageIcon size={32} />
+                      <span>Subir Firma (PNG)</span>
+                    </div>
+                  )}
+                  <div className="upload-overlay">
+                    <ImageIcon size={24} />
+                    <span>Cambiar Firma</span>
+                  </div>
+                </div>
+                <div className="logo-decor" style={{ top: '-4px', right: '-4px', bottom: 'auto', left: 'auto', width: '20px', height: '20px', borderRight: '1px solid var(--gold-refined)', borderTop: '1px solid var(--gold-refined)' }} />
               </div>
               <div className="flex-grow flex-column justify-center gap-5">
                 <div className="form-group">

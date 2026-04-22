@@ -7,6 +7,7 @@ import { ArrowLeft, BookOpen, FileText, CheckCircle, ExternalLink, AlertCircle, 
 export default function StudyPage() {
   const [user, setUser] = useState<User | null>(null);
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
+  const [hasConsented, setHasConsented] = useState(false);
   const router = useRouter();
   const params = useParams();
 
@@ -131,9 +132,33 @@ export default function StudyPage() {
 
             <div className="study-footer">
               <div className="footer-gradient"></div>
+              
+              <div className="consent-container mb-6">
+                <label className="consent-checkbox-wrapper">
+                  <input 
+                    type="checkbox" 
+                    checked={hasConsented} 
+                    onChange={(e) => setHasConsented(e.target.checked)} 
+                  />
+                  <span className="checkmark"></span>
+                  <span className="consent-text">
+                    Declaro haber leído íntegramente este documento, comprender sus alcances legales y operacionales, y asumo la plena responsabilidad por su cumplimiento.
+                  </span>
+                </label>
+              </div>
+
               <button 
-                className="btn-start-exam animate-pulse-gold" 
-                onClick={() => router.push(`/quiz?id=${evaluation.id}`)}
+                className={`btn-start-exam ${hasConsented ? 'animate-pulse-gold' : ''}`} 
+                disabled={!hasConsented}
+                onClick={async () => {
+                  if (!hasConsented) return;
+                  await db.logAuditAction(
+                    'Aceptación Legal',
+                    'Capacitación',
+                    `Confirmó lectura y comprensión del material: ${evaluation.title}`
+                  );
+                  router.push(`/quiz?id=${evaluation.id}`);
+                }}
               >
                 <span>Entendido, Iniciar Evaluación</span>
                 <ChevronRight size={20} />
@@ -264,8 +289,20 @@ export default function StudyPage() {
           position: relative;
           background: rgba(2, 6, 23, 0.4);
           display: flex;
-          justify-content: center;
+          flex-direction: column;
+          align-items: center;
         }
+
+        .consent-container { width: 100%; max-width: 600px; }
+        .consent-checkbox-wrapper { display: flex; align-items: flex-start; gap: 1rem; cursor: pointer; position: relative; padding: 1rem; background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; transition: 0.3s; }
+        .consent-checkbox-wrapper:hover { border-color: rgba(197, 160, 46, 0.4); background: rgba(197, 160, 46, 0.05); }
+        .consent-checkbox-wrapper input { position: absolute; opacity: 0; cursor: pointer; height: 0; width: 0; }
+        .checkmark { width: 22px; height: 22px; min-width: 22px; background: rgba(2, 6, 23, 0.5); border: 2px solid rgba(255, 255, 255, 0.2); border-radius: 6px; transition: 0.2s; display: flex; align-items: center; justify-content: center; margin-top: 2px; }
+        .consent-checkbox-wrapper:hover input ~ .checkmark { border-color: var(--gold-refined); }
+        .consent-checkbox-wrapper input:checked ~ .checkmark { background: var(--gold-refined); border-color: var(--gold-refined); }
+        .checkmark:after { content: ""; display: none; width: 6px; height: 10px; border: solid #1e293b; border-width: 0 2px 2px 0; transform: rotate(45deg); margin-bottom: 2px; }
+        .consent-checkbox-wrapper input:checked ~ .checkmark:after { display: block; }
+        .consent-text { font-size: 0.9rem; color: rgba(255, 255, 255, 0.8); line-height: 1.5; font-weight: 500; }
 
         .btn-start-exam {
           background: linear-gradient(135deg, var(--gold-refined) 0%, #eab308 100%);
@@ -282,7 +319,8 @@ export default function StudyPage() {
           transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
           box-shadow: 0 10px 30px rgba(197, 160, 46, 0.3);
         }
-        .btn-start-exam:hover { transform: translateY(-4px) scale(1.05); box-shadow: 0 20px 40px rgba(197, 160, 46, 0.4); }
+        .btn-start-exam:disabled { background: rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.3); box-shadow: none; cursor: not-allowed; transform: none !important; }
+        .btn-start-exam:not(:disabled):hover { transform: translateY(-4px) scale(1.05); box-shadow: 0 20px 40px rgba(197, 160, 46, 0.4); }
 
         .empty-state {
           display: flex;

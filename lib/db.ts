@@ -288,24 +288,34 @@ export const db = {
       .single();
     
     if (error || !data) {
-      return { isEnabled: true, companyName: 'Portal de Cumplimiento', companyLogo: '' };
+      return { isEnabled: true, companyName: 'Portal de Cumplimiento', companyLogo: '', companySignature: '' };
     }
 
     return {
       isEnabled: data.is_enabled,
       companyName: data.company_name,
-      companyLogo: data.company_logo
+      companyLogo: data.company_logo,
+      companySignature: data.company_signature || ''
     };
   },
 
-  saveSettings: async (settings: { isEnabled: boolean; companyName: string; companyLogo: string }) => {
-    await supabase.from('settings').upsert({
-      id: 'global',
-      is_enabled: settings.isEnabled,
-      company_name: settings.companyName,
-      company_logo: settings.companyLogo,
-      updated_at: new Date().toISOString()
-    });
+  saveSettings: async (settings: { isEnabled: boolean; companyName: string; companyLogo: string; companySignature?: string }) => {
+    if (!isServer) {
+      localStorage.setItem('appSettings', JSON.stringify(settings));
+    }
+    
+    try {
+      await supabase.from('settings').upsert({
+        id: 'global',
+        is_enabled: settings.isEnabled,
+        company_name: settings.companyName,
+        company_logo: settings.companyLogo,
+        company_signature: settings.companySignature || '',
+        updated_at: new Date().toISOString()
+      });
+    } catch (e) {
+      console.warn("Could not save to DB, but localStorage is updated.", e);
+    }
   },
 
   // Attempts
