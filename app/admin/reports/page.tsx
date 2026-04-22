@@ -175,8 +175,8 @@ export default function ReportsPage() {
   };
 
   return (
-    <div className="animate-reveal">
-      <header className="flex-row justify-between align-center mb-12">
+    <div className={`animate-reveal ${detailAttempt ? 'printing-mode' : ''}`}>
+      <header className="flex-row justify-between align-center mb-12 hide-in-print-modal">
         <div>
           <h1>Reportes y Seguimiento</h1>
           <p className="text-muted">
@@ -195,7 +195,7 @@ export default function ReportsPage() {
         </div>
       </header>
 
-      <div className="tabs-premium no-print mb-8">
+      <div className="tabs-premium no-print mb-8 hide-in-print-modal">
         <button className={`tab-item ${activeTab === 'history' ? 'active' : ''}`} onClick={() => setActiveTab('history')}>
           <List size={18} /> Historial de Exámenes
         </button>
@@ -205,7 +205,7 @@ export default function ReportsPage() {
       </div>
 
       {activeTab === 'history' ? (
-        <div className="premium-card no-padding overflow-hidden animate-reveal stagger-1">
+        <div className="premium-card no-padding overflow-hidden animate-reveal stagger-1 hide-in-print-modal">
           <div className="table-responsive">
             <table className="premium-table">
               <thead>
@@ -247,9 +247,9 @@ export default function ReportsPage() {
                       <div className="flex-row gap-2 justify-end pr-6">
                         {isModuleAccessible(attempt.quizId) ? (
                           <>
-                            <button className="premium-action-btn view" onClick={() => setDetailAttempt(attempt)} title="Ver detalles"><Eye size={16} /></button>
+                            <button className="premium-action-btn view" onClick={() => { setDetailAttempt(attempt); setSelectedAttempt(null); }} title="Ver detalles"><Eye size={16} /></button>
                             {attempt.score >= 70 && (
-                              <button className="premium-action-btn print" onClick={() => { setSelectedAttempt(attempt); setTimeout(() => window.print(), 100); }} title="Imprimir Diploma"><Printer size={16} /></button>
+                              <button className="premium-action-btn print" onClick={() => { setSelectedAttempt(attempt); setDetailAttempt(null); setTimeout(() => window.print(), 100); }} title="Imprimir Diploma"><Printer size={16} /></button>
                             )}
                             {currentUser?.role === 'admin' && (
                               <button className="premium-action-btn reset" onClick={() => handleReset(attempt.userId, attempt.quizId, getUserName(attempt.userId))} title="Resetear Intentos"><RotateCcw size={16} /></button>
@@ -269,7 +269,7 @@ export default function ReportsPage() {
           </div>
         </div>
       ) : (
-        <div className="matrix-view animate-reveal">
+        <div className="matrix-view animate-reveal hide-in-print-modal">
           {branches.map((branch, bIdx) => {
             const branchUsers = users.filter(u => u.branchId === branch.id);
             if (branchUsers.length === 0) return null;
@@ -466,10 +466,13 @@ export default function ReportsPage() {
           .modal-footer { padding: 1rem 1.5rem; }
           .premium-card { padding: 1rem; }
         @media print {
-          body * { visibility: hidden; }
-          .glass-modal { position: static; background: none; backdrop-filter: none; padding: 0; }
-          .premium-modal, .premium-modal * { visibility: visible; }
-          .premium-modal {
+          .no-print { display: none !important; }
+          
+          /* Modal Print Mode Layout Restructuring */
+          .printing-mode .hide-in-print-modal { display: none !important; }
+          .printing-mode .glass-modal { position: static; background: none; backdrop-filter: none; padding: 0; }
+          .printing-mode .premium-modal, .printing-mode .premium-modal * { visibility: visible; }
+          .printing-mode .premium-modal {
             position: absolute;
             left: 0;
             top: 0;
@@ -481,9 +484,8 @@ export default function ReportsPage() {
             box-shadow: none;
             overflow: visible !important;
           }
-          .modal-body { overflow: visible !important; height: auto; max-height: none !important; padding: 0 !important; }
-          .no-print { display: none !important; }
-          .question-card-premium { break-inside: avoid; margin-bottom: 2rem; }
+          .printing-mode .modal-body { overflow: visible !important; height: auto; max-height: none !important; padding: 0 !important; }
+          .printing-mode .question-card-premium { break-inside: avoid; margin-bottom: 2rem; }
         }
       `}</style>
     </div>
