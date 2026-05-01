@@ -26,7 +26,11 @@ export default function ReportsPage() {
       db.getBranches()
     ]);
     
-    let filteredUsers = usersData;
+    // FILTRO IMPORTANTE: Solo evaluamos a quienes deben capacitarse (User y Supervisor)
+    // El Encargado de Cumplimiento (admin) no aparece en la matriz
+    const usersToEvaluate = usersData.filter(u => u.role === 'user' || u.role === 'supervisor');
+    
+    let filteredUsers = usersToEvaluate;
     let filteredAttempts = attemptsData;
     let filteredBranches = branchesData;
 
@@ -270,49 +274,85 @@ export default function ReportsPage() {
         </div>
       ) : (
         <div className="matrix-view animate-reveal hide-in-print-modal">
-          {branches.map((branch, bIdx) => {
-            const branchUsers = users.filter(u => u.branchId === branch.id);
+          {[...branches, { id: 'unassigned', name: 'Personal General / Sin Sucursal' }].map((branch, bIdx) => {
+            const branchUsers = users.filter(u => 
+              branch.id === 'unassigned' ? !u.branchId : u.branchId === branch.id
+            );
+            
             if (branchUsers.length === 0) return null;
+
+            // Filtrar solo las evaluaciones que tienen al menos un usuario asignado o son globales
+            const relevantEvals = evaluations.filter(e => 
+              !e.assignedCompanyIds || e.assignedCompanyIds.length === 0 || e.assignedCompanyIds.includes(currentUser?.companyId || '')
+            );
+
             return (
               <div key={branch.id} className={`mb-12 animate-reveal stagger-${(bIdx % 3) + 1}`}>
                 <div className="branch-header-premium">
                   <div className="branch-icon">
                     <Building2 size={20} />
                   </div>
-                  <div>
-                    <h3>{branch.name}</h3>
-                    <p className="text-muted text-xs">{branchUsers.length} Colaboradores asignados</p>
+                  <div className="flex-1">
+                    <div className="flex-row justify-between align-end">
+                      <div>
+                        <h3>{branch.name}</h3>
+                        <p className="text-muted text-xs">{branchUsers.length} Colaboradores en este grupo</p>
+                      </div>
+                      <div className="semaphore-legend flex-row gap-4">
+                        <div className="flex-row align-center gap-1 text-xs font-700 text-success"><CheckCircle size={14}/> Cumplido</div>
+                        <div className="flex-row align-center gap-1 text-xs font-700 text-error"><AlertCircle size={14}/> Pendiente</div>
+                      </div>
+                    </div>
                   </div>
                 </div>
+                {/* ... resto de la tabla se mantiene igual ... */}
                 <div className="premium-card no-padding overflow-x-auto shadow-sm">
                   <table className="matrix-table-premium">
                     <thead>
                       <tr>
                         <th className="sticky-col">Colaborador</th>
-                        {evaluations.map(e => <th key={e.id}>{e.title}</th>)}
+                        {relevantEvals.map(e => (
+                          <th key={e.id} className="text-center">
+                            <div className="flex-column align-center">
+                              <span className="mb-2 block">{e.title}</span>
+                              <div className="summary-pill">
+                                {branchUsers.filter(u => (getBestScore(u.id, e.id) || 0) >= 70).length} / {branchUsers.length}
+                              </div>
+                            </div>
+                          </th>
+                        ))}
                       </tr>
                     </thead>
                     <tbody>
                       {branchUsers.map(u => (
                         <tr key={u.id}>
-                          <td className="sticky-col font-700" style={{ color: 'var(--navy-deep)' }}>{u.fullName}</td>
-                          {evaluations.map(e => {
+                          <td className="sticky-col font-700" style={{ color: 'var(--navy-deep)' }}>
+                            <div className="flex-column">
+                              <span>{u.fullName}</span>
+                              <span className="text-muted" style={{fontSize: '0.65rem'}}>DNI: {u.username}</span>
+                            </div>
+                          </td>
+                          {relevantEvals.map(e => {
                             const score = getBestScore(u.id, e.id);
-                            const accessible = isModuleAccessible(e.id);
+                            const isPassed = score !== null && score >= 70;
                             
                             return (
-                              <td key={e.id} className="text-center">
-                                {!accessible ? (
-                                  <div className="matrix-lock" title="Módulo no completado al 100%">
-                                    <AlertCircle size={14} />
-                                    <span>{branchCompletion[e.id]?.toFixed(0)}%</span>
-                                  </div>
-                                ) : score !== null ? (
-                                  <div className={`score-badge-premium ${score >= 70 ? 'pass' : 'fail'}`}>
-                                    {score >= 70 ? <CheckCircle size={12} /> : <AlertCircle size={12} />}
-                                    {score.toFixed(0)}%
-                                  </div>
-                                ) : <div className="score-placeholder">—</div>}
+                              <td key={e.id} className="text-center p-0">
+                                <div className={`semaphore-cell ${isPassed ? 'bg-success-light' : 'bg-error-light'}`}>
+                                  {isPassed ? (
+                                    <div className="semaphore-content pass">
+                                      <CheckCircle size={20} className="mb-1" />
+                                      <span className="score-val">{score?.toFixed(0)}%</span>
+                                      <span className="status-lbl">CUMPLIDO</span>
+                                    </div>
+                                  ) : (
+                                    <div className="semaphore-content fail">
+                                      <AlertCircle size={20} className="mb-1" />
+                                      <span className="score-val">{score !== null ? `${score.toFixed(0)}%` : '—'}</span>
+                                      <span className="status-lbl">PENDIENTE</span>
+                                    </div>
+                                  )}
+                                </div>
                               </td>
                             );
                           })}
@@ -352,16 +392,45 @@ export default function ReportsPage() {
         .branch-header-premium h3 { margin: 0; font-size: 1.25rem; font-weight: 800; color: var(--navy-base); }
         
         .matrix-table-premium { width: 100%; border-collapse: collapse; min-width: 800px; }
-        .matrix-table-premium th { background: #f8fafc; text-align: left; padding: 1.25rem 1rem; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; border-bottom: 1px solid #e2e8f0; color: #64748b; letter-spacing: 0.05em; }
-        .matrix-table-premium td { padding: 1.25rem 1rem; border-bottom: 1px solid #f1f5f9; }
+        .matrix-table-premium th { background: #f8fafc; text-align: left; padding: 1.25rem 1rem; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; border-bottom: 2px solid #e2e8f0; color: #64748b; letter-spacing: 0.05em; }
+        .matrix-table-premium td { padding: 0; border-bottom: 1px solid #f1f5f9; vertical-align: stretch; }
         
-        .sticky-col { position: sticky; left: 0; background: white; border-right: 1px solid #e2e8f0; z-index: 10; }
+        .summary-pill {
+          background: var(--navy-deep);
+          color: white;
+          padding: 0.2rem 0.6rem;
+          border-radius: 6px;
+          font-size: 0.7rem;
+          font-weight: 800;
+          display: inline-block;
+        }
+
+        .semaphore-cell {
+          height: 100%;
+          min-height: 80px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 1rem;
+          transition: 0.3s;
+        }
+        .semaphore-content { display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0.8; transition: 0.3s; }
+        .semaphore-cell:hover .semaphore-content { opacity: 1; transform: scale(1.1); }
+        
+        .bg-success-light { background: #f0fdf4; }
+        .bg-error-light { background: #fff1f2; }
+        
+        .semaphore-content.pass { color: #15803d; }
+        .semaphore-content.fail { color: #b91c1c; }
+
+        .score-val { font-size: 1.1rem; font-weight: 900; line-height: 1; }
+        .status-lbl { font-size: 0.55rem; font-weight: 800; margin-top: 2px; letter-spacing: 0.05em; }
+
+        .text-success { color: #10b981; }
+        .text-error { color: #ef4444; }
+
+        .sticky-col { position: sticky; left: 0; background: white; border-right: 2px solid #e2e8f0; z-index: 10; padding: 1.25rem 1rem !important; }
         .text-center { text-align: center; }
-        
-        .score-badge-premium { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.75rem; border-radius: 99px; font-weight: 800; font-size: 0.8rem; }
-        .score-badge-premium.pass { background: #dcfce7; color: #15803d; }
-        .score-badge-premium.fail { background: #fee2e2; color: #b91c1c; }
-        .score-placeholder { color: #cbd5e1; font-weight: 800; font-size: 0.8rem; }
         
         .premium-action-btn { 
           width: 36px; height: 36px; 

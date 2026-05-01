@@ -12,19 +12,27 @@ interface CertificateProps {
 }
 
 export default function Certificate({ userName, quizTitle, date, score, hash }: CertificateProps) {
-  const getInitialSettings = () => {
-    try {
-      if (typeof window !== 'undefined') {
-        const data = localStorage.getItem('appSettings');
-        if (data) return JSON.parse(data);
-      }
-    } catch (e) {
-      console.error(e);
-    }
-    return { isEnabled: true, companyName: 'Portal de Cumplimiento', companyLogo: '' };
-  };
+  const [settings, setSettings] = useState({ 
+    companyName: 'Portal de Cumplimiento', 
+    companyLogo: '', 
+    companySignature: '' 
+  });
+  const [loading, setLoading] = useState(true);
 
-  const [settings, setSettings] = useState(getInitialSettings);
+  useEffect(() => {
+    const loadSettings = async () => {
+      const data = await db.getSettings();
+      setSettings({
+        companyName: data.companyName,
+        companyLogo: data.companyLogo,
+        companySignature: data.companySignature || ''
+      });
+      setLoading(false);
+    };
+    loadSettings();
+  }, []);
+
+  if (loading) return null;
 
   return (
     <div className="certificate-paper">
@@ -77,13 +85,15 @@ export default function Certificate({ userName, quizTitle, date, score, hash }: 
           {/* Footer with Signatures */}
           <div className="cert-footer">
             <div className="signature-box">
-              {settings.companySignature ? (
-                <img src={settings.companySignature} alt="Firma Autorizada" className="cert-signature-img" />
-              ) : (
-                <div className="signature">Oficial de Cumplimiento</div>
-              )}
+              <div className="signature-wrap">
+                {settings.companySignature ? (
+                  <img src={settings.companySignature} alt="Firma Autorizada" className="cert-signature-img" />
+                ) : (
+                  <div className="signature-placeholder">Oficial de Cumplimiento</div>
+                )}
+              </div>
               <div className="signature-line"></div>
-              <p>Firma Autorizada</p>
+              <p className="signature-label">Encargado de Cumplimiento</p>
             </div>
 
             <div className="cert-seal">
@@ -96,7 +106,7 @@ export default function Certificate({ userName, quizTitle, date, score, hash }: 
             <div className="signature-box">
               <div className="signature-digital">VALIDADO DIGITALMENTE</div>
               <div className="signature-line"></div>
-              <p>{settings.companyName}</p>
+              <p className="signature-label">{settings.companyName}</p>
             </div>
           </div>
 
@@ -199,11 +209,15 @@ export default function Certificate({ userName, quizTitle, date, score, hash }: 
           padding: 0 40px;
         }
 
-        .signature-box { width: 220px; }
-        .signature-line { border-top: 2px solid #0f172a; margin-top: 10px; margin-bottom: 10px; }
-        .signature { font-family: cursive; font-size: 20px; }
-        .cert-signature-img { max-height: 50px; max-width: 180px; object-fit: contain; margin-bottom: 5px; }
-        .signature-digital { color: #10b981; font-weight: 800; font-size: 12px; }
+        .signature-box { width: 220px; display: flex; flex-direction: column; align-items: center; }
+        .signature-line { width: 100%; border-top: 2px solid #0f172a; margin-top: 5px; margin-bottom: 5px; }
+        .signature-label { font-size: 11px; text-transform: uppercase; font-weight: 800; color: var(--navy-deep); margin: 0; letter-spacing: 0.5px; }
+        
+        .signature-wrap { height: 60px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: -5px; width: 100%; }
+        .cert-signature-img { max-height: 80px; max-width: 200px; transform: translateY(10px); }
+        .signature-placeholder { font-family: 'Great Vibes', cursive, serif; font-size: 20px; color: #94a3b8; }
+        
+        .signature-digital { color: #10b981; font-weight: 900; font-size: 10px; letter-spacing: 1px; margin-bottom: 5px; }
 
         .seal-circle {
           width: 100px;

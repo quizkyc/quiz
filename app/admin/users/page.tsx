@@ -9,12 +9,13 @@ export default function UsersPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [currentUser] = useState(() => db.getCurrentUser());
   const [formData, setFormData] = useState({ 
     username: '', 
     password: '', 
     fullName: '', 
     role: 'user', 
-    branchId: '' 
+    branchId: ''
   });
 
   const fetchData = async () => {
@@ -36,13 +37,16 @@ export default function UsersPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    const currentUser = db.getCurrentUser();
     const newUser: User = {
-      id: editingUser ? editingUser.id : Math.random().toString(36).substr(2, 9),
+      id: editingUser ? editingUser.id : '',
       username: formData.username,
       password: formData.password,
       fullName: formData.fullName,
-      role: formData.role as 'admin' | 'user' | 'supervisor',
-      branchId: formData.branchId || undefined
+      role: formData.role as User['role'],
+      branchId: formData.branchId || undefined,
+      organizationId: editingUser?.organizationId || currentUser?.organizationId,
+      companyId: editingUser?.companyId || currentUser?.companyId,
     };
     await db.saveUser(newUser);
     await fetchData();
@@ -133,8 +137,8 @@ export default function UsersPage() {
                   </td>
                   <td>
                     <span className={`badge-premium ${user.role}`}>
-                      {user.role === 'admin' ? 'Administrador' : (user.role === 'supervisor' ? 'Supervisor' : 'Operador')}
-                    </span>
+                    {user.role === 'admin' ? 'Enc. Cumplimiento' : user.role === 'supervisor' ? 'Supervisor' : user.role === 'consultant' ? 'Consultor' : 'Operador'}
+                  </span>
                   </td>
                   <td className="actions text-end" style={{ paddingRight: '1rem' }}>
                     <div className="flex-row justify-end gap-2">
@@ -203,20 +207,22 @@ export default function UsersPage() {
                     value={formData.role} 
                     onChange={(e) => setFormData({...formData, role: e.target.value})}
                   >
-                    <option value="user">Operador</option>
+                    <option value="user">Operador / Cajero</option>
                     <option value="supervisor">Supervisor</option>
-                    <option value="admin">Administrador</option>
+                    {/* Solo el Consultor o SuperAdmin puede crear Encargados (desde el panel de empresas) */}
+                    {(currentUser?.role === 'consultant' || currentUser?.role === 'superadmin') && (
+                      <option value="admin">Encargado de Cumplimiento</option>
+                    )}
                   </select>
                 </div>
                 <div className="form-group">
-                  <label>Sucursal</label>
+                  <label>Sucursal <span style={{ color: 'rgba(255,255,255,0.3)', fontWeight: 400 }}>(opcional)</span></label>
                   <select 
                     className="premium-input-glass" 
                     value={formData.branchId} 
                     onChange={(e) => setFormData({...formData, branchId: e.target.value})}
-                    required={formData.role !== 'admin'}
                   >
-                    <option value="">Seleccionar...</option>
+                    <option value="">Sin sucursal asignada</option>
                     {branches.map(b => (
                       <option key={b.id} value={b.id}>{b.name}</option>
                     ))}

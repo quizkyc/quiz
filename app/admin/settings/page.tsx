@@ -3,12 +3,16 @@ import { useState, useEffect } from 'react';
 import { db, User, Branch } from '@/lib/db';
 import { Power, ShieldAlert, UserCheck, UserX, Settings, Image as ImageIcon, Building, Save, ChevronDown } from 'lucide-react';
 
+// Roles que NUNCA deben aparecer en el panel de control de operadores
+const PROTECTED_ROLES: User['role'][] = ['superadmin', 'consultant'];
+
 export default function SettingsPage() {
   const [isEnabled, setIsEnabled] = useState(true);
   const [users, setUsers] = useState<User[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
   const [expandedBranches, setExpandedBranches] = useState<string[]>([]);
   const [authorizations, setAuthorizations] = useState<Record<string, boolean>>({});
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   
   // Brand State
   const [companyName, setCompanyName] = useState('');
@@ -16,6 +20,9 @@ export default function SettingsPage() {
   const [companySignature, setCompanySignature] = useState('');
 
   const fetchData = async () => {
+    const me = db.getCurrentUser();
+    setCurrentUserId(me?.id || null);
+
     const [settings, allUsers, allBranches, auths] = await Promise.all([
       db.getSettings(),
       db.getUsers(),
@@ -27,7 +34,12 @@ export default function SettingsPage() {
     setCompanyName(settings.companyName || '');
     setCompanyLogo(settings.companyLogo || '');
     setCompanySignature(settings.companySignature || '');
-    setUsers(allUsers.filter(u => u.role !== 'admin'));
+
+    // Excluir roles privilegiados y al propio usuario logueado del panel de control
+    const manageable = allUsers.filter(
+      u => !PROTECTED_ROLES.includes(u.role) && u.id !== me?.id
+    );
+    setUsers(manageable);
     setBranches(allBranches);
     setAuthorizations(auths);
     
@@ -56,6 +68,8 @@ export default function SettingsPage() {
   };
 
   const toggleUserAuth = async (userId: string) => {
+    // Protección extra: no permitir modificar al propio usuario
+    if (userId === currentUserId) return;
     const currentStatus = authorizations[userId] || false;
     const newStatus = !currentStatus;
     const newAuths = { ...authorizations, [userId]: newStatus };

@@ -1,33 +1,44 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { db } from '@/lib/db';
-import { ShieldCheck, Users, Building2, BookOpen } from 'lucide-react';
+import { ShieldCheck, Users, Building2, BookOpen, LayoutDashboard } from 'lucide-react';
 
 export default function AdminOverview() {
   const [stats, setStats] = useState({ users: 0, branches: 0, evaluations: 0 });
   const [adminName, setAdminName] = useState('Administrador');
+  const [companyName, setCompanyName] = useState('Compliance Hub');
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchStats = async () => {
-      const [users, branches, evals] = await Promise.all([
+      const [users, branches, evals, settings] = await Promise.all([
         db.getUsers(),
         db.getBranches(),
-        db.getEvaluations()
+        db.getEvaluations(),
+        db.getSettings()
       ]);
+      
       setStats({
         users: users.length,
         branches: branches.length,
         evaluations: evals.length
       });
+      
+      if (settings.companyName) setCompanyName(settings.companyName);
+      
       const currentUser = db.getCurrentUser();
       if (currentUser) setAdminName(currentUser.fullName);
+      
+      setLoading(false);
     };
     fetchStats();
   }, []);
 
   return (
-    <div className="overview-wrapper">
-      {/* Background ambient light */}
+    <main className="overview-wrapper">
+      <title>Panel Principal | {companyName}</title>
+      
+      {/* Background ambient light - Pure CSS for PageSpeed */}
       <div className="ambient-orb orb-1"></div>
       <div className="ambient-orb orb-2"></div>
 
@@ -37,7 +48,10 @@ export default function AdminOverview() {
         <header className="overview-header animate-reveal">
           <div className="welcome-text">
             <h1 className="text-display">Hola, {adminName.split(' ')[0]}.</h1>
-            <p className="text-muted tracking-wide uppercase text-xs font-800">Panel de Control General</p>
+            <nav className="breadcrumb text-muted tracking-wide uppercase text-xs font-800">
+               <LayoutDashboard size={12} />
+               <span>Panel de Control General</span>
+            </nav>
           </div>
           <div className="icon-box-gold-large shadow-gold">
             <ShieldCheck size={36} strokeWidth={1.5} />
@@ -45,244 +59,202 @@ export default function AdminOverview() {
         </header>
 
         {/* Central Authored Minimalist Block */}
-        <div className="central-hero animate-reveal stagger-1">
+        <section className="central-hero animate-reveal stagger-1">
           <div className="hero-glass-plate">
-            <h2 className="brand-title">Compliance Hub</h2>
+            <h2 className="brand-title">{companyName}</h2>
             <div className="divider"></div>
             <p className="author-text">Sistema de Compliance Institucional</p>
-            <p className="author-signature">Desarrollado por <strong>Juan Bentos</strong></p>
+            <p className="author-signature">Supervisado por oficial de cumplimiento autorizado</p>
           </div>
-        </div>
+        </section>
 
         {/* Essential Metrics */}
-        <div className="metrics-grid animate-reveal stagger-2">
+        <section className="metrics-grid animate-reveal stagger-2">
           
-          <div className="metric-glass-card">
+          <article className="metric-glass-card">
             <div className="metric-header">
               <Users size={16} className="text-muted" />
-              <span className="metric-title">Usuarios</span>
+              <h3 className="metric-title">Usuarios</h3>
             </div>
-            <div className="metric-value">{stats.users}</div>
+            <div className="metric-value">{loading ? '...' : stats.users}</div>
             <div className="metric-sparkline"></div>
-          </div>
+          </article>
 
-          <div className="metric-glass-card">
+          <article className="metric-glass-card">
             <div className="metric-header">
               <Building2 size={16} className="text-muted" />
-              <span className="metric-title">Sucursales</span>
+              <h3 className="metric-title">Sucursales</h3>
             </div>
-            <div className="metric-value">{stats.branches}</div>
+            <div className="metric-value">{loading ? '...' : stats.branches}</div>
             <div className="metric-sparkline highlight"></div>
-          </div>
+          </article>
 
-          <div className="metric-glass-card">
+          <article className="metric-glass-card">
             <div className="metric-header">
               <BookOpen size={16} className="text-muted" />
-              <span className="metric-title">Módulos</span>
+              <h3 className="metric-title">Módulos</h3>
             </div>
-            <div className="metric-value">{stats.evaluations}</div>
+            <div className="metric-value">{loading ? '...' : stats.evaluations}</div>
             <div className="metric-sparkline"></div>
-          </div>
+          </article>
 
-        </div>
+        </section>
 
       </div>
 
       <style jsx>{`
         .overview-wrapper {
-          min-height: calc(100vh - 4rem);
-          background: var(--navy-deep);
+          min-height: calc(100vh - 8rem);
+          background: #020617;
           position: relative;
           overflow: hidden;
           display: flex;
           align-items: center;
           justify-content: center;
-          border-radius: 20px;
+          border-radius: 32px;
+          margin: 1rem;
+          box-shadow: 0 40px 100px -20px rgba(0,0,0,0.5);
+          font-family: 'Inter', -apple-system, sans-serif;
         }
 
         .ambient-orb {
           position: absolute;
           border-radius: 50%;
-          filter: blur(100px);
+          filter: blur(120px);
           z-index: -1;
-          opacity: 0.15;
+          opacity: 0.1;
         }
-
-        .orb-1 { width: 400px; height: 400px; background: var(--gold-refined); top: -100px; right: -50px; }
-        .orb-2 { width: 500px; height: 500px; background: #3b82f6; bottom: -200px; left: -100px; opacity: 0.08; }
+        .orb-1 { width: 500px; height: 500px; background: var(--gold-refined); top: -200px; right: -100px; }
+        .orb-2 { width: 600px; height: 600px; background: #3b82f6; bottom: -300px; left: -200px; }
 
         .content-container {
           width: 100%;
-          max-width: 900px;
+          max-width: 1000px;
           display: flex;
           flex-direction: column;
-          gap: 4rem;
+          gap: 5rem;
+          padding: 2rem;
         }
 
         .overview-header {
           display: flex;
           justify-content: space-between;
-          align-items: flex-end;
+          align-items: center;
           padding-bottom: 2rem;
           border-bottom: 1px solid rgba(255, 255, 255, 0.05);
         }
 
-        .text-display {
-          font-size: 3.5rem;
-          font-weight: 300;
-          letter-spacing: -0.03em;
+        .welcome-text h1 {
+          font-size: 4rem;
+          font-weight: 200;
+          letter-spacing: -0.04em;
           color: white;
-          margin-bottom: 0.5rem;
+          margin: 0;
           line-height: 1;
         }
 
-        .text-muted { color: rgba(255, 255, 255, 0.4); }
-        .tracking-wide { letter-spacing: 0.1em; }
+        .breadcrumb { 
+          display: flex; 
+          align-items: center; 
+          gap: 0.5rem; 
+          margin-top: 1rem; 
+          color: rgba(255, 255, 255, 0.3);
+        }
 
         .icon-box-gold-large {
-          width: 80px;
-          height: 80px;
-          background: rgba(197, 160, 46, 0.1);
+          width: 90px;
+          height: 90px;
+          background: rgba(197, 160, 46, 0.05);
           color: var(--gold-refined);
-          border-radius: 24px;
+          border-radius: 28px;
           display: flex;
           align-items: center;
           justify-content: center;
           border: 1px solid rgba(197, 160, 46, 0.2);
-          box-shadow: 0 0 40px rgba(197, 160, 46, 0.15);
+          box-shadow: 0 20px 40px rgba(0,0,0,0.3);
         }
 
-        .central-hero {
-          display: flex;
-          justify-content: center;
-        }
-
+        .central-hero { display: flex; justify-content: center; }
         .hero-glass-plate {
           text-align: center;
-          padding: 4rem 5rem;
-          background: rgba(255, 255, 255, 0.02);
-          backdrop-filter: blur(20px);
-          border: 1px solid rgba(255, 255, 255, 0.05);
-          border-radius: 32px;
-          box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+          padding: 5rem 7rem;
+          background: rgba(255, 255, 255, 0.015);
+          backdrop-filter: blur(30px);
+          -webkit-backdrop-filter: blur(30px);
+          border: 1px solid rgba(255, 255, 255, 0.03);
+          border-radius: 48px;
+          box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4);
         }
 
         .brand-title {
-          font-size: 2rem;
+          font-size: 2.25rem;
           font-weight: 800;
-          letter-spacing: -0.02em;
-          background: linear-gradient(to right, #fff, rgba(255,255,255,0.5));
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
+          letter-spacing: -0.01em;
+          color: white;
           margin: 0;
         }
 
         .divider {
-          width: 40px;
-          height: 2px;
+          width: 50px;
+          height: 3px;
           background: var(--gold-refined);
-          margin: 1.5rem auto;
-          border-radius: 2px;
-          opacity: 0.8;
+          margin: 2rem auto;
+          border-radius: 99px;
+          box-shadow: 0 0 15px var(--gold-glow);
         }
 
         .author-text {
-          color: rgba(255, 255, 255, 0.6);
-          font-size: 0.9rem;
-          font-weight: 400;
-          letter-spacing: 0.1em;
+          color: rgba(255, 255, 255, 0.5);
+          font-size: 0.85rem;
+          font-weight: 700;
+          letter-spacing: 0.2em;
           text-transform: uppercase;
           margin-bottom: 0.5rem;
         }
 
         .author-signature {
-          color: rgba(255, 255, 255, 0.4);
+          color: rgba(255, 255, 255, 0.3);
           font-size: 0.8rem;
-        }
-
-        .author-signature strong {
-          color: var(--gold-refined);
-          font-weight: 600;
+          font-style: italic;
         }
 
         .metrics-grid {
           display: grid;
           grid-template-columns: repeat(3, 1fr);
-          gap: 2rem;
+          gap: 2.5rem;
         }
 
         .metric-glass-card {
-          background: rgba(255, 255, 255, 0.015);
-          backdrop-filter: blur(10px);
-          border: 1px solid rgba(255, 255, 255, 0.04);
-          border-radius: 20px;
-          padding: 1.5rem;
+          background: rgba(255, 255, 255, 0.01);
+          border: 1px solid rgba(255, 255, 255, 0.02);
+          border-radius: 28px;
+          padding: 2rem;
           position: relative;
-          overflow: hidden;
-          transition: transform 0.4s ease, background 0.4s ease;
+          transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
         }
-
         .metric-glass-card:hover {
           background: rgba(255, 255, 255, 0.03);
-          transform: translateY(-5px);
+          transform: translateY(-8px);
+          border-color: rgba(197, 160, 46, 0.2);
         }
 
-        .metric-header {
-          display: flex;
-          align-items: center;
-          gap: 0.5rem;
-          margin-bottom: 1rem;
-        }
-
-        .metric-title {
-          font-size: 0.75rem;
-          font-weight: 800;
-          text-transform: uppercase;
-          letter-spacing: 0.05em;
-          color: rgba(255, 255, 255, 0.4);
-        }
-
-        .metric-value {
-          font-size: 2.5rem;
-          font-weight: 300;
-          color: white;
-          font-family: monospace;
-          letter-spacing: -0.05em;
-        }
+        .metric-header { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem; }
+        .metric-title { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(255, 255, 255, 0.3); margin: 0; }
+        .metric-value { font-size: 3rem; font-weight: 300; color: white; line-height: 1; }
 
         .metric-sparkline {
-          position: absolute;
-          bottom: 0;
-          left: 0;
-          height: 2px;
-          width: 30%;
-          background: rgba(255, 255, 255, 0.1);
-          border-radius: 0 2px 2px 0;
+          position: absolute; bottom: 0; left: 0; height: 3px; width: 25%;
+          background: rgba(255, 255, 255, 0.05); border-radius: 0 99px 99px 0;
         }
+        .metric-sparkline.highlight { background: var(--gold-refined); box-shadow: 0 0 10px var(--gold-glow); width: 40%; }
 
-        .metric-sparkline.highlight {
-          background: var(--gold-refined);
-          opacity: 0.5;
-          width: 50%;
-        }
-
-        @media (max-width: 768px) {
-          .metrics-grid {
-            grid-template-columns: 1fr;
-          }
-          .hero-glass-plate {
-            padding: 3rem 2rem;
-          }
-          .text-display {
-            font-size: 2.5rem;
-          }
-          .overview-header {
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 1.5rem;
-          }
+        @media (max-width: 900px) {
+          .content-container { gap: 3rem; }
+          .metrics-grid { grid-template-columns: 1fr; }
+          .welcome-text h1 { font-size: 3rem; }
+          .hero-glass-plate { padding: 3rem 2rem; }
         }
       `}</style>
-    </div>
+    </main>
   );
 }

@@ -17,11 +17,16 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
 
+  // Initialize immediately (lazy) so the menu never flashes empty.
+  const [mounted, setMounted] = useState(false);
   const [user, setUser] = useState<UserType | null>(null);
   
+  // Re-read on every navigation so it stays in sync with the session.
   useEffect(() => {
-    setUser(db.getCurrentUser());
-  }, []);
+    setMounted(true);
+    const currentUser = db.getCurrentUser();
+    setUser(currentUser);
+  }, [pathname]);
 
   const handleLogout = () => {
     db.logout();
@@ -29,17 +34,28 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
   };
 
   const allNavItems = [
-    { name: 'Inicio', href: '/admin/overview', icon: LayoutDashboard, role: 'admin' },
-    { name: 'Usuarios', href: '/admin/users', icon: Users, role: 'admin' },
-    { name: 'Sucursales', href: '/admin/branches', icon: Building2, role: 'admin' },
-    { name: 'Evaluaciones', href: '/admin/evaluations', icon: BookOpen, role: 'admin' },
-    { name: 'Reportes', href: '/admin/reports', icon: BarChart3, role: 'any' },
-    { name: 'Auditoría', href: '/admin/audit', icon: Activity, role: 'admin' },
-    { name: 'Configuración', href: '/admin/settings', icon: Settings, role: 'admin' },
+    // SUPER ADMIN
+    { name: 'Organizaciones', href: '/admin/organizations', icon: ShieldCheck, roles: ['superadmin'] },
+    // CONSULTANT
+    { name: 'Mis Empresas', href: '/admin/companies', icon: Building2, roles: ['consultant'] },
+    { name: 'Evaluaciones', href: '/admin/evaluations', icon: BookOpen, roles: ['consultant'] },
+    { name: 'Reportes Global', href: '/admin/reports', icon: BarChart3, roles: ['consultant'] },
+    { name: 'Auditoría', href: '/admin/audit', icon: Activity, roles: ['consultant', 'superadmin'] },
+    { name: 'Configuración', href: '/admin/settings', icon: Settings, roles: ['consultant', 'superadmin'] },
+    // ADMIN (Encargado de Cumplimiento)
+    { name: 'Inicio', href: '/admin/overview', icon: LayoutDashboard, roles: ['admin'] },
+    { name: 'Usuarios', href: '/admin/users', icon: Users, roles: ['admin'] },
+    { name: 'Sucursales', href: '/admin/branches', icon: Building2, roles: ['admin'] },
+    { name: 'Evaluaciones', href: '/admin/evaluations', icon: BookOpen, roles: ['admin'] },
+    { name: 'Reportes', href: '/admin/reports', icon: BarChart3, roles: ['admin'] },
+    { name: 'Configuración', href: '/admin/settings', icon: Settings, roles: ['admin'] },
+    // SUPERVISOR
+    { name: 'Reportes', href: '/admin/reports', icon: BarChart3, roles: ['supervisor'] },
   ];
 
-  const isAdmin = user?.role === 'admin';
-  const filteredNavItems = allNavItems.filter(item => item.role === 'any' || isAdmin);
+  const filteredNavItems = allNavItems.filter(item => 
+    user?.role && item.roles.includes(user.role)
+  );
 
   return (
     <>
@@ -67,7 +83,7 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
         </div>
       
       <nav className="flex-grow mt-8">
-        {filteredNavItems.map((item) => {
+        {mounted && filteredNavItems.map((item) => {
           const Icon = item.icon;
           const isActive = pathname === item.href;
           return (
@@ -82,7 +98,7 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
             </Link>
           );
         })}
-        {user?.role === 'supervisor' && (
+        {mounted && user?.role === 'supervisor' && (
           <Link 
             href="/dashboard" 
             className="nav-item dashboard-return"
