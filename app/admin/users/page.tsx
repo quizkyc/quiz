@@ -1,11 +1,12 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { db, User, Branch } from '@/lib/db';
-import { Plus, Edit2, Trash2, X, Search } from 'lucide-react';
+import { db, User, Branch, Company } from '@/lib/db';
+import { Plus, Edit2, Trash2, X, Search, Building2 } from 'lucide-react';
 
 export default function UsersPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
+  const [companies, setCompanies] = useState<Company[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [editingUser, setEditingUser] = useState<User | null>(null);
@@ -15,16 +16,19 @@ export default function UsersPage() {
     password: '', 
     fullName: '', 
     role: 'user', 
-    branchId: ''
+    branchId: '',
+    companyId: ''
   });
 
   const fetchData = async () => {
-    const [usersData, branchesData] = await Promise.all([
+    const [usersData, branchesData, companiesData] = await Promise.all([
       db.getUsers(),
-      db.getBranches()
+      db.getBranches(),
+      db.getCompanies()
     ]);
     setUsers(usersData);
     setBranches(branchesData);
+    setCompanies(companiesData);
   };
 
   useEffect(() => {
@@ -46,7 +50,7 @@ export default function UsersPage() {
       role: formData.role as User['role'],
       branchId: formData.branchId || undefined,
       organizationId: editingUser?.organizationId || currentUser?.organizationId,
-      companyId: editingUser?.companyId || currentUser?.companyId,
+      companyId: formData.companyId || editingUser?.companyId || currentUser?.companyId,
     };
     await db.saveUser(newUser);
     await fetchData();
@@ -60,7 +64,8 @@ export default function UsersPage() {
       password: user.password || '', 
       fullName: user.fullName, 
       role: user.role,
-      branchId: user.branchId || ''
+      branchId: user.branchId || '',
+      companyId: user.companyId || ''
     });
     setIsModalOpen(true);
   };
@@ -75,7 +80,12 @@ export default function UsersPage() {
   const closeModal = () => {
     setIsModalOpen(false);
     setEditingUser(null);
-    setFormData({ username: '', password: '', fullName: '', role: 'user', branchId: '' });
+    setFormData({ username: '', password: '', fullName: '', role: 'user', branchId: '', companyId: '' });
+  };
+
+  const getCompanyName = (id?: string) => {
+    if (!id) return '—';
+    return companies.find(c => c.id === id)?.name || 'Empresa eliminada';
   };
 
   const getBranchName = (id?: string) => {
@@ -118,6 +128,7 @@ export default function UsersPage() {
               <tr>
                 <th>Nombre Completo</th>
                 <th>Usuario</th>
+                <th>Empresa</th>
                 <th>Sucursal</th>
                 <th>Rol</th>
                 <th style={{ textAlign: 'right' }}>Acciones</th>
@@ -129,6 +140,12 @@ export default function UsersPage() {
                 <tr key={user.id} className={`animate-reveal stagger-${(idx % 3) + 1}`}>
                   <td className="font-800" style={{ color: 'white' }}>{user.fullName}</td>
                   <td className="text-muted">{user.username}</td>
+                  <td>
+                    <div className="flex-row align-center gap-2">
+                      <Building2 size={13} style={{ color: 'rgba(197,160,46,0.6)', flexShrink: 0 }} />
+                      <span className="text-muted">{getCompanyName(user.companyId)}</span>
+                    </div>
+                  </td>
                   <td>
                     <div className="flex-row align-center gap-2">
                        <span className="branch-dot"></span>
@@ -149,7 +166,7 @@ export default function UsersPage() {
                 </tr>
               ))) : (
                 <tr>
-                  <td colSpan={5} className="text-center p-8 text-muted">No se encontraron usuarios que coincidan con la búsqueda.</td>
+                  <td colSpan={6} className="text-center p-8 text-muted">No se encontraron usuarios que coincidan con la búsqueda.</td>
                 </tr>
               )}
             </tbody>
@@ -209,12 +226,29 @@ export default function UsersPage() {
                   >
                     <option value="user">Operador / Cajero</option>
                     <option value="supervisor">Supervisor</option>
-                    {/* Solo el Consultor o SuperAdmin puede crear Encargados (desde el panel de empresas) */}
                     {(currentUser?.role === 'consultant' || currentUser?.role === 'superadmin') && (
                       <option value="admin">Encargado de Cumplimiento</option>
                     )}
                   </select>
                 </div>
+
+                {/* Selector de empresa — visible para consultor/superadmin al crear admin o supervisor */}
+                {(currentUser?.role === 'consultant' || currentUser?.role === 'superadmin') && (
+                  <div className="form-group">
+                    <label>Empresa <span style={{ color: 'rgba(255,255,255,0.3)', fontWeight: 400 }}>(requerida para Enc. Cumplimiento)</span></label>
+                    <select 
+                      className="premium-input-glass" 
+                      value={formData.companyId} 
+                      onChange={(e) => setFormData({...formData, companyId: e.target.value})}
+                      required={formData.role === 'admin'}
+                    >
+                      <option value="">— Seleccionar empresa —</option>
+                      {companies.map(c => (
+                        <option key={c.id} value={c.id}>{c.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
                 <div className="form-group">
                   <label>Sucursal <span style={{ color: 'rgba(255,255,255,0.3)', fontWeight: 400 }}>(opcional)</span></label>
                   <select 
