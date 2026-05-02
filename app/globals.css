@@ -259,6 +259,10 @@ h3 { font-size: 1.25rem; font-weight: 700; color: var(--navy-base); }
 
 /* Print Utilities */
 @media print {
+  @page {
+    size: landscape;
+    margin: 0;
+  }
   html, body {
     height: 100% !important;
     margin: 0 !important;
@@ -296,6 +300,7 @@ h3 { font-size: 1.25rem; font-weight: 700; color: var(--navy-base); }
     height: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
+    overflow: hidden !important;
   }
 
   main, .admin-main, .quiz-container, .dashboard-wrapper {

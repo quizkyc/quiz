@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { db, Evaluation, Question, Option, Company } from '@/lib/db';
 import { Plus, Trash2, Edit2, FileText, CheckCircle2, ChevronDown, ChevronUp, FileUp, Save, X, BookOpen, Building2, Eye, EyeOff, Lock, FileDown } from 'lucide-react';
 
@@ -216,21 +216,21 @@ export default function EvaluationsPage() {
   };
 
   return (
-    <>
+    <div className="admin-page-wrapper">
       <div className="animate-reveal">
-        <div className="flex-row justify-between align-center mb-8">
+        <header className="flex-row justify-between align-center mb-8">
           <div>
-            <h1>Módulos de Evaluación</h1>
+            <h1 className="text-white">Módulos de Evaluación</h1>
             <p className="text-muted">
               {canEdit ? 'Gestiona los cursos y cuestionarios de cumplimiento.' : 'Evaluaciones disponibles para tu organización (solo lectura).'}
             </p>
           </div>
           {canEdit && (
-            <button className="btn btn-secondary" onClick={() => openModal()}>
+            <button className="btn btn-secondary shadow-gold" onClick={() => openModal()}>
               <Plus size={18} /> Nuevo Módulo
             </button>
           )}
-        </div>
+        </header>
 
         {!canEdit && (
           <div className="readonly-banner mb-6">
@@ -238,143 +238,153 @@ export default function EvaluationsPage() {
           </div>
         )}
 
-        <div className="grid-layout">
-          {evaluations.map((evalItem) => {
-            const isReadOnlyExpanded = expandedReadOnly === evalItem.id;
-            return (
-            <div key={evalItem.id} className="premium-card animate-reveal">
-              <div className="eval-card-header">
-                <div className="flex-row gap-4 align-center">
-                  <div className="icon-box-gold">
-                    <BookOpen size={24} />
-                  </div>
-                  <div>
-                    <div className="flex-row align-center gap-2">
-                      <h3>{evalItem.title}</h3>
-                      <span className={`status-tag ${evalItem.status}`}>
-                        {evalItem.status === 'active' ? 'En Curso' : 'Finalizado'}
-                      </span>
-                    </div>
-                    <p className="text-muted">{evalItem.questions.length} preguntas registradas</p>
-                  </div>
-                </div>
-                <div className="card-actions">
-                  {canEdit && (
-                    <>
-                      {evalItem.status === 'active' ? (
-                        <button className="btn-status-toggle close" onClick={() => handleToggleStatus(evalItem)}>Cerrar Módulo</button>
-                      ) : (
-                        <button className="btn-status-toggle open" onClick={() => handleToggleStatus(evalItem)}>Reabrir</button>
-                      )}
-                      <button className="action-btn" onClick={() => openModal(evalItem)} title="Editar"><Edit2 size={16} /></button>
-                      <button className="action-btn" style={{ color: 'var(--error)' }} onClick={() => handleDelete(evalItem.id)} title="Eliminar"><Trash2 size={16} /></button>
-                    </>
-                  )}
-                  {!canEdit && (
-                    <span className="readonly-badge">Solo lectura</span>
-                  )}
-                </div>
-              </div>
-              
-              <p className="eval-desc">{evalItem.description}</p>
-              
-              <div className="eval-footer mt-6 flex-row flex-wrap gap-2">
-                <div className="flex-row gap-2 flex-wrap flex-1">
-                  <span className={`status-pill-premium ${evalItem.studyText ? 'active' : ''}`}>
-                    📚 Material Texto
-                  </span>
-                  <span className={`status-pill-premium ${evalItem.materials?.length ? 'active' : ''}`}>
-                    📎 {evalItem.materials?.length ? `${evalItem.materials.length} Archivo(s)` : 'Sin adjuntos'}
-                  </span>
-                  {/* Badge de permiso para el consultor */}
-                  {canEdit && (
-                    <span className={`status-pill-premium ${evalItem.allowAdminView ? 'admin-view-on' : ''}`}>
-                      {evalItem.allowAdminView ? '👁️ Admin puede ver' : '🔒 Oculto al admin'}
-                    </span>
-                  )}
-                </div>
-                {canEdit && (
-                   <div className="text-xs text-muted font-700">
-                     🏢 Asignado a: {evalItem.assignedCompanyIds?.length || 0} empresas
-                   </div>
-                )}
-              </div>
-
-              {/* ── Vista de Solo Lectura para el Admin ── */}
-              {!canEdit && evalItem.allowAdminView && (
-                <div className="admin-readonly-section">
-                  <button
-                    className="admin-readonly-toggle"
-                    onClick={() => setExpandedReadOnly(isReadOnlyExpanded ? null : evalItem.id)}
-                  >
-                    {isReadOnlyExpanded ? <EyeOff size={16} /> : <Eye size={16} />}
-                    <span>{isReadOnlyExpanded ? 'Ocultar contenido' : 'Ver material y preguntas'}</span>
-                    {isReadOnlyExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                  </button>
-
-                  {isReadOnlyExpanded && (
-                    <div className="readonly-content">
-                      {/* Material de texto */}
-                      {evalItem.studyText && (
-                        <div className="readonly-block">
-                          <h4 className="readonly-block-title">📚 Material de Estudio</h4>
-                          <pre className="study-text-preview">{evalItem.studyText}</pre>
-                        </div>
-                      )}
-
-                      {/* Archivos adjuntos */}
-                      {evalItem.materials && evalItem.materials.length > 0 && (
-                        <div className="readonly-block">
-                          <h4 className="readonly-block-title">📎 Archivos Adjuntos</h4>
-                          <div className="readonly-files-list">
-                            {evalItem.materials.map((mat, idx) => (
-                              <a
-                                key={idx}
-                                href={mat.data}
-                                download={mat.name}
-                                className="readonly-file-item"
-                              >
-                                <div className="icon-box-gold-sm"><FileDown size={14} /></div>
-                                <span>{mat.name}</span>
-                              </a>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Preguntas — SIN pesos ni indicador de corrección */}
-                      {evalItem.questions && evalItem.questions.length > 0 && (
-                        <div className="readonly-block">
-                          <h4 className="readonly-block-title">❓ Preguntas del Módulo</h4>
-                          <div className="readonly-notice">
-                            <Lock size={12} /> Las respuestas correctas no son visibles en este modo.
-                          </div>
-                          <div className="readonly-questions-list">
-                            {evalItem.questions.map((q, qIdx) => (
-                              <div key={q.id} className="readonly-question-item">
-                                <p className="readonly-q-text">
-                                  <span className="readonly-q-num">{qIdx + 1}.</span> {q.text}
-                                </p>
-                                <ul className="readonly-options-list">
-                                  {q.options.map((o) => (
-                                    <li key={o.id} className="readonly-option-item">
-                                      <span className="option-dot" />
-                                      {o.text}
-                                    </li>
-                                  ))}
-                                </ul>
+        <div className="glass-card table-container animate-reveal stagger-1">
+          <div className="table-responsive">
+            <table className="glass-table">
+              <thead>
+                <tr>
+                  <th>Módulo</th>
+                  <th>Estado</th>
+                  {canEdit && <th>Asignación</th>}
+                  <th>Contenido</th>
+                  <th className="text-end">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                  {evaluations.length > 0 ? (
+                    evaluations.map((evalItem, idx) => {
+                      const isReadOnlyExpanded = expandedReadOnly === evalItem.id;
+                      return (
+                      <React.Fragment key={evalItem.id}>
+                        <tr className={`animate-reveal stagger-${(idx % 3) + 1}`}>
+                          <td>
+                            <div className="flex-row align-center gap-3">
+                              <div className="icon-circle-small">
+                                <BookOpen size={14} />
                               </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-            );
-          })}
+                              <div>
+                                <div className="font-800 text-white">{evalItem.title}</div>
+                                <div className="text-xs text-muted">{evalItem.questions.length} preguntas</div>
+                              </div>
+                            </div>
+                          </td>
+                          <td>
+                            <span className={`badge-premium ${evalItem.status === 'active' ? 'active' : 'closed'}`}>
+                              {evalItem.status === 'active' ? 'En Curso' : 'Finalizado'}
+                            </span>
+                          </td>
+                          {canEdit && (
+                            <td>
+                              <div className="flex-row align-center gap-2">
+                                <Building2 size={13} style={{ color: 'rgba(197,160,46,0.6)' }} />
+                                <span className="text-muted font-700" style={{ fontSize: '0.8rem' }}>
+                                  {evalItem.assignedCompanyIds?.length || 0} empresas
+                                </span>
+                              </div>
+                            </td>
+                          )}
+                          <td>
+                            <div className="flex-row gap-2">
+                              {evalItem.studyText && <span className="icon-badge-mini" title="Contiene material de estudio">📚</span>}
+                              {evalItem.materials?.length > 0 && <span className="icon-badge-mini" title={`${evalItem.materials.length} adjuntos`}>📎</span>}
+                              {canEdit && (
+                                <span className={`icon-badge-mini ${evalItem.allowAdminView ? 'visible' : 'hidden'}`} title={evalItem.allowAdminView ? 'Visible para admin' : 'Oculto para admin'}>
+                                  {evalItem.allowAdminView ? '👁️' : '🔒'}
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="text-end">
+                            <div className="flex-row justify-end gap-2">
+                              {canEdit ? (
+                                <>
+                                  <button 
+                                    className={`action-btn-status ${evalItem.status === 'active' ? 'close' : 'open'}`} 
+                                    onClick={() => handleToggleStatus(evalItem)}
+                                    title={evalItem.status === 'active' ? 'Cerrar Módulo' : 'Reabrir Módulo'}
+                                  >
+                                    {evalItem.status === 'active' ? <EyeOff size={14} /> : <Eye size={14} />}
+                                  </button>
+                                  <button className="action-btn-glass edit" onClick={() => openModal(evalItem)} title="Editar"><Edit2 size={16} /></button>
+                                  <button className="action-btn-glass delete" onClick={() => handleDelete(evalItem.id)} title="Eliminar"><Trash2 size={16} /></button>
+                                </>
+                              ) : (
+                                evalItem.allowAdminView ? (
+                                  <button 
+                                    className="btn-glass btn-xs flex-row align-center gap-2"
+                                    onClick={() => setExpandedReadOnly(isReadOnlyExpanded ? null : evalItem.id)}
+                                  >
+                                    {isReadOnlyExpanded ? <EyeOff size={14} /> : <Eye size={14} />}
+                                    <span>{isReadOnlyExpanded ? 'Ocultar' : 'Ver'}</span>
+                                  </button>
+                                ) : (
+                                  <span className="text-muted text-xs italic">🔒 Sin acceso</span>
+                                )
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                        {/* Sub-fila expandible para modo lectura */}
+                        {!canEdit && isReadOnlyExpanded && evalItem.allowAdminView && (
+                          <tr className="expand-row">
+                            <td colSpan={5}>
+                              <div className="readonly-content-wrap animate-reveal">
+                                {evalItem.studyText && (
+                                  <div className="readonly-block">
+                                    <h4 className="readonly-block-title">📚 Material de Estudio</h4>
+                                    <pre className="study-text-preview">{evalItem.studyText}</pre>
+                                  </div>
+                                )}
+                                {evalItem.materials?.length > 0 && (
+                                  <div className="readonly-block">
+                                    <h4 className="readonly-block-title">📎 Archivos Adjuntos</h4>
+                                    <div className="readonly-files-list">
+                                      {evalItem.materials.map((mat, idx) => (
+                                        <a key={idx} href={mat.data} download={mat.name} className="readonly-file-item">
+                                          <div className="icon-box-gold-sm"><FileDown size={14} /></div>
+                                          <span>{mat.name}</span>
+                                        </a>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+                                {evalItem.questions?.length > 0 && (
+                                  <div className="readonly-block">
+                                    <h4 className="readonly-block-title">❓ Cuestionario ({evalItem.questions.length} preguntas)</h4>
+                                    <div className="readonly-notice mb-4">
+                                      <Lock size={12} /> Las respuestas correctas están ocultas para este nivel de acceso.
+                                    </div>
+                                    <div className="readonly-questions-list">
+                                      {evalItem.questions.map((q, qIdx) => (
+                                        <div key={q.id} className="readonly-question-item">
+                                          <p className="readonly-q-text"><strong>{qIdx + 1}.</strong> {q.text}</p>
+                                          <ul className="readonly-options-list">
+                                            {q.options.map((o) => (
+                                              <li key={o.id} className="readonly-option-item">
+                                                <span className="option-dot" /> {o.text}
+                                              </li>
+                                            ))}
+                                          </ul>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </React.Fragment>
+                    );
+                  })
+                ) : (
+                  <tr>
+                    <td colSpan={canEdit ? 5 : 4} className="text-center p-8 text-muted">No se encontraron módulos de evaluación.</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -605,210 +615,90 @@ export default function EvaluationsPage() {
 
             <div className="modal-footer flex-row gap-3 justify-end">
               <button className="btn btn-secondary" style={{ background: '#f1f5f9', color: '#475569', boxShadow: 'none' }} onClick={() => setShowModal(false)}>Cancelar</button>
-              <button className="btn btn-primary shadow-lg" onClick={handleSave}><Save size={18} /> Guardar Módulo Completo</button>
+              <button className="btn btn-primary shadow-lg shadow-gold" onClick={handleSave}><Save size={18} /> Guardar Módulo Completo</button>
             </div>
           </div>
         </div>
       )}
 
+
       <style jsx>{`
-        .grid-layout { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: var(--space-lg); }
-        .eval-desc { font-size: 0.95rem; color: #64748b; margin-top: 1rem; line-height: 1.5; min-height: 3rem; }
-        
-        .modal-overlay {
-          position: fixed;
-          inset: 0;
-          background: rgba(2, 6, 23, 0.85);
-          backdrop-filter: blur(12px);
-          z-index: 1000;
-          display: flex;
-          justify-content: center;
-          align-items: flex-start;
-          padding: 2rem 1rem;
-          overflow-y: auto;
-        }
-
-        .glass-modal {
-          background: #ffffff;
-          border-radius: 24px;
-          width: 100%;
-          box-shadow: 0 30px 100px rgba(0,0,0,0.5);
-          display: flex;
-          flex-direction: column;
-          color: var(--navy-deep);
-        }
-
-        .large-modal { max-width: 950px; min-height: auto; }
-
-        .modal-header {
-          padding: 1.75rem 2.5rem;
-          border-bottom: 1px solid #f1f5f9;
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          background: #f8fafc;
-          border-radius: 24px 24px 0 0;
-        }
-
-        .modal-header h2 { margin: 0; font-size: 1.6rem; font-weight: 800; letter-spacing: -0.03em; color: var(--navy-deep); }
-        .modal-header p { color: #64748b !important; }
-
-        .icon-btn-close {
-          background: #f1f5f9;
-          border: none;
-          color: #94a3b8;
-          cursor: pointer;
-          transition: 0.2s;
-          padding: 0.5rem;
-          border-radius: 12px;
-        }
-        .icon-btn-close:hover { background: #e2e8f0; color: #0f172a; }
-
-        .modal-body { padding: 2.5rem; color: var(--navy-deep); }
-        .form-section { margin-bottom: 2.5rem; padding-bottom: 2rem; border-bottom: 1px solid #f1f5f9; }
-        .form-section h3 { margin: 0; font-size: 1.15rem; font-weight: 800; color: var(--navy-deep); }
-        .label-sm { color: #475569 !important; font-weight: 700; margin-bottom: 0.5rem; display: block; }
-
-        .companies-assignment-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-          gap: 1rem;
-        }
-
-        .company-check-card {
-          display: flex;
-          align-items: center;
-          gap: 1rem;
-          padding: 1rem;
-          background: #f8fafc;
-          border: 2px solid #e2e8f0;
-          border-radius: 16px;
-          cursor: pointer;
-          transition: 0.2s;
-        }
-
-        .company-check-card:hover { border-color: var(--gold-refined); background: white; }
-        .company-check-card.selected { border-color: var(--gold-refined); background: var(--gold-glow); }
-
-        .check-indicator {
-          width: 24px; height: 24px;
-          border-radius: 8px;
-          border: 2px solid #cbd5e1;
-          background: white;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          color: var(--gold-refined);
-        }
-        .selected .check-indicator { border-color: var(--gold-refined); background: var(--gold-refined); color: white; }
-
-        .company-name { font-weight: 700; font-size: 0.9rem; color: var(--navy-deep); }
-
-        .input-premium {
-          width: 100%;
-          padding: 0.875rem 1.25rem;
-          background: #f8fafc;
-          border: 1.5px solid #e2e8f0;
-          border-radius: 12px;
-          color: var(--navy-deep);
-          font-size: 0.95rem;
-          transition: 0.2s;
-        }
-        .input-premium::placeholder { color: #94a3b8; }
-        .input-premium option {
-          background-color: white;
-          color: var(--navy-deep);
-        }
-        .input-premium:focus {
-          outline: none;
-          border-color: var(--gold-refined);
-          box-shadow: 0 0 0 3px rgba(197, 160, 46, 0.15);
-          background: white;
-        }
-
-        .status-pill-premium {
-          padding: 0.4rem 0.75rem;
-          background: #f1f5f9;
-          border-radius: 99px;
-          font-size: 0.7rem;
-          font-weight: 800;
-          color: #94a3b8;
-          transition: 0.3s;
-          text-transform: uppercase;
-          letter-spacing: 0.02em;
-        }
-        .status-pill-premium.active { background: var(--gold-glow); color: var(--gold-refined); border: 1px solid rgba(197, 160, 46, 0.2); }
-
-        .question-builder-item { 
-          background: rgba(255,255,255,0.4); 
-          border: 1px solid var(--glass-border); 
-          margin-bottom: var(--space-md); 
-          border-radius: var(--radius-lg); 
-          padding: var(--space-lg);
-          transition: 0.3s;
-        }
-        .question-builder-item:hover {
-          border-color: var(--gold-refined);
-          background: rgba(255,255,255,0.6);
-          box-shadow: var(--shadow-md);
-        }
-
-        .q-badge {
+        .admin-page-wrapper {
+          min-height: 100vh;
           background: var(--navy-deep);
           color: white;
-          width: 24px; height: 24px;
-          border-radius: 6px;
-          display: flex; align-items: center; justify-content: center;
-          font-size: 0.75rem; font-weight: 800;
-        }
-        .q-number { font-weight: 800; color: var(--navy-deep); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.02em; }
-        
-        .options-grid { display: grid; gap: 0.75rem; margin-top: 1rem; }
-        .option-row { display: grid; grid-template-columns: 1fr auto auto; gap: 0.75rem; align-items: center; }
-        
-        .btn-ghost-sm { background: none; border: 1px dashed #cbd5e1; color: #64748b; padding: 0.6rem; border-radius: 10px; font-size: 0.8rem; font-weight: 700; cursor: pointer; transition: 0.2s; }
-        .btn-ghost-sm:hover { border-color: var(--gold-refined); color: var(--gold-refined); background: var(--gold-glow); }
-        
-        .modal-footer { padding: var(--space-md) var(--space-xl); border-top: 1px solid rgba(0,0,0,0.05); text-align: right; background: rgba(255,255,255,0.3); }
-        
-        .integrity-settings { 
-          background: linear-gradient(to right, rgba(15, 23, 42, 0.03), transparent); 
-          padding: var(--space-lg); 
-          border-radius: var(--radius-lg); 
-          border: 1px solid var(--glass-border); 
-        }
-        .integrity-grid { display: flex; flex-wrap: wrap; gap: var(--space-xl); align-items: flex-end; }
-        .toggle-label { display: flex; align-items: center; gap: 0.75rem; cursor: pointer; font-size: 0.95rem; font-weight: 600; color: #334155; }
-        .toggle-label input { width: 1.25rem; height: 1.25rem; accent-color: var(--gold-refined); }
-        
-        .empty-state {
-          padding: var(--space-xl);
-          display: flex; flex-direction: column; align-items: center;
-          color: #94a3b8;
-          background: rgba(0,0,0,0.02);
-          border-radius: var(--radius-lg);
-          border: 2px dashed #e2e8f0;
+          padding: 2.5rem;
         }
 
-        .flex-wrap { flex-wrap: wrap; }
-        .gap-2 { gap: 0.5rem; }
-        .w-auto { width: auto; }
-        
-        .upload-dropzone {
+        .text-muted { color: rgba(255, 255, 255, 0.4); font-size: 0.85rem; }
+        .mb-10 { margin-bottom: 2.5rem; }
+        .mb-8 { margin-bottom: 2rem; }
+        .mb-6 { margin-bottom: 1.5rem; }
+        .mb-4 { margin-bottom: 1rem; }
+        .text-white { color: white; }
+        .text-end { text-align: right; }
+
+        .glass-card {
+          background: rgba(255, 255, 255, 0.03);
+          backdrop-filter: blur(12px);
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          border-radius: 20px;
           padding: 2rem;
-          border: 2px dashed #e2e8f0;
-          border-radius: var(--radius-lg);
-          text-align: center;
-          cursor: pointer;
-          transition: 0.3s;
-          background: rgba(255,255,255,0.4);
-          display: flex;
-          flex-direction: column;
-          align-items: center;
+          margin-bottom: 2rem;
         }
-        .upload-dropzone:hover {
-          border-color: var(--gold-refined);
-          background: var(--gold-glow);
+
+        .glass-table { width: 100%; border-collapse: collapse; }
+        .glass-table th { text-align: left; padding: 1.25rem 1.5rem; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: rgba(255, 255, 255, 0.3); border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+        .glass-table td { padding: 1.25rem 1.5rem; border-bottom: 1px solid rgba(255, 255, 255, 0.02); font-size: 0.9rem; vertical-align: middle; }
+        .glass-table tr:not(.expand-row):hover { background: rgba(255, 255, 255, 0.02); }
+
+        .icon-circle-small { width: 28px; height: 28px; border-radius: 8px; background: rgba(197, 160, 46, 0.1); color: var(--gold-refined); display: flex; align-items: center; justify-content: center; }
+
+        .badge-premium { padding: 0.35rem 0.75rem; border-radius: 8px; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; display: inline-block; }
+        .badge-premium.active { background: rgba(16, 185, 129, 0.1); color: var(--accent); }
+        .badge-premium.closed { background: rgba(255, 255, 255, 0.05); color: rgba(255, 255, 255, 0.5); }
+
+        .action-btn-glass { width: 34px; height: 34px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.05); background: rgba(255, 255, 255, 0.03); color: rgba(255, 255, 255, 0.3); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.3s; }
+        .action-btn-glass:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, 0.1); color: white; }
+        .action-btn-glass.delete:hover { background: rgba(239, 68, 68, 0.1); color: #ef4444; border-color: rgba(239, 68, 68, 0.2); }
+
+        .expand-row td { background: rgba(0,0,0,0.2); padding: 0; border: none; }
+        .readonly-content-wrap { padding: 2.5rem; border-left: 4px solid var(--gold-refined); background: rgba(255,255,255,0.01); }
+        .readonly-block { margin-bottom: 2rem; }
+        .readonly-block-title { font-size: 0.8rem; font-weight: 800; color: var(--gold-refined); text-transform: uppercase; margin-bottom: 1.25rem; letter-spacing: 0.05em; }
+        .study-text-preview { background: rgba(255,255,255,0.03); padding: 1.5rem; border-radius: 12px; color: rgba(255,255,255,0.8); font-family: inherit; font-size: 0.9rem; white-space: pre-wrap; line-height: 1.7; border: 1px solid rgba(255,255,255,0.05); }
+        .readonly-files-list { display: flex; gap: 1rem; flex-wrap: wrap; }
+        .readonly-file-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1.25rem; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; color: white; text-decoration: none; transition: 0.2s; }
+        .readonly-file-item:hover { background: rgba(255,255,255,0.08); border-color: var(--gold-refined); color: var(--gold-refined); }
+        
+        .readonly-question-item { margin-bottom: 1.5rem; padding: 1.5rem; background: rgba(255,255,255,0.02); border-radius: 16px; border: 1px solid rgba(255,255,255,0.03); }
+        .readonly-q-text { color: white; font-size: 0.95rem; margin-bottom: 1rem; font-weight: 700; line-height: 1.5; }
+        .readonly-options-list { list-style: none; padding: 0; display: grid; gap: 0.6rem; }
+        .readonly-option-item { display: flex; align-items: center; gap: 0.75rem; color: rgba(255,255,255,0.5); font-size: 0.9rem; }
+        .option-dot { width: 6px; height: 6px; background: var(--gold-refined); border-radius: 50%; opacity: 0.3; }
+        .readonly-notice { display: flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; color: rgba(255,255,255,0.3); font-style: italic; margin-bottom: 1.5rem; }
+
+        .modal-overlay { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.9); backdrop-filter: blur(12px); z-index: 1000; display: flex; justify-content: center; align-items: flex-start; padding: 2rem 1.5rem; overflow-y: auto; }
+        .glass-modal { background: #ffffff; border-radius: 32px; width: 100%; box-shadow: 0 50px 100px rgba(0,0,0,0.6); display: flex; flex-direction: column; color: var(--navy-deep); overflow: hidden; }
+        .large-modal { max-width: 1000px; }
+        .modal-header { padding: 2rem 3rem; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center; background: #f8fafc; }
+        .modal-header h2 { margin: 0; font-size: 1.8rem; font-weight: 800; color: var(--navy-deep); letter-spacing: -0.02em; }
+        .icon-btn-close { background: #f1f5f9; border: none; color: #94a3b8; cursor: pointer; transition: 0.2s; padding: 0.6rem; border-radius: 14px; }
+        .icon-btn-close:hover { background: #e2e8f0; color: #0f172a; }
+        .modal-body { padding: 3rem; }
+        .form-section { margin-bottom: 3rem; padding-bottom: 2rem; border-bottom: 1px solid #f1f5f9; }
+        .form-section h3 { margin: 0; font-size: 1.25rem; font-weight: 800; color: var(--navy-deep); margin-bottom: 1.75rem; }
+        .label-sm { color: #475569; font-weight: 800; margin-bottom: 0.75rem; display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+
+        .input-premium { width: 100%; padding: 1rem 1.5rem; background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 16px; color: var(--navy-deep); font-size: 1rem; transition: 0.3s; }
+        .input-premium:focus { outline: none; border-color: var(--gold-refined); background: white; box-shadow: 0 0 0 4px rgba(197, 160, 46, 0.1); }
+
+        .companies-assignment-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1.25rem; }
+        .company-check-card { display: flex; align-items: center; gap: 1rem; padding: 1.25rem; background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 18px; cursor: pointer; transition: 0.2s; }
+        .company-check-card:hover { border-color: var(--gold-refined); background: white; }
+        .company-check-card.selected { border-color: var(--gold-refined); background: var(--gold-glow); }
+        .check-indicator { width: 22px; height: 22px; border-radius: 8px; border: 2px solid #cbd5e1; background: white; display: flex; align-items: center; justify-content: center; color: var(--gold-refined); }
+        .selected .check-indicator { border-color: var(--gold-refined); background: var(--gold-refined); color: white; }
           transform: translateY(-2px);
         }
 
@@ -1012,6 +902,6 @@ export default function EvaluationsPage() {
           .permission-desc { display: none; }
         }
       `}</style>
-    </>
+    </div>
   );
 }

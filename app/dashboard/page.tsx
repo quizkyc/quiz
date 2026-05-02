@@ -154,7 +154,7 @@ export default function OperatorDashboard() {
                         {userHasPassed && passingAttempt && (
                           <button 
                             className="btn-primary w-full gold"
-                            onClick={() => { setSelectedAttempt(passingAttempt); setTimeout(() => window.print(), 100); }}
+                            onClick={() => window.open('/diploma/' + passingAttempt.id, '_blank')}
                             style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
                           >
                             <Printer size={18} /> Imprimir Diploma
@@ -226,18 +226,6 @@ export default function OperatorDashboard() {
         </section>
       </main>
 
-      {/* Hidden Certificate for Printing */}
-      {selectedAttempt && (
-        <div className="print-only">
-          <Certificate 
-            userName={user.fullName} 
-            quizTitle={evaluations.find(e => e.id === selectedAttempt.quizId)?.title || ''} 
-            date={selectedAttempt.date} 
-            score={selectedAttempt.score}
-            hash={selectedAttempt.id}
-          />
-        </div>
-      )}
 
       <style jsx>{`
         .dashboard-wrapper {
@@ -401,7 +389,7 @@ export default function OperatorDashboard() {
           .eval-cards-container { grid-template-columns: 1fr; }
           .glass-nav { height: 70px; }
           .dashboard-wrapper { padding-top: 70px; }
-          .user-profile-badge { display: none; } /* Hide name on mobile header to save space */
+          .user-profile-badge { display: none; }
         }
       `}</style>
     </div>

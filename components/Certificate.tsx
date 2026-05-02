@@ -118,10 +118,6 @@ export default function Certificate({ userName, quizTitle, date, score, hash }: 
       </div>
 
       <style jsx>{`
-        @page {
-          size: A4 landscape;
-          margin: 0;
-        }
 
         .certificate-paper {
           width: 297mm;
@@ -236,14 +232,12 @@ export default function Certificate({ userName, quizTitle, date, score, hash }: 
         .cert-footnote { font-size: 9px; color: #94a3b8; margin-top: 20px; font-style: italic; }
 
         @media print {
-          body * { visibility: hidden; }
-          .certificate-paper, .certificate-paper * { visibility: visible; }
           .certificate-paper {
-            position: fixed;
-            left: 0;
-            top: 0;
-            margin: 0;
-            box-shadow: none;
+            width: 297mm !important;
+            height: 209mm !important;
+            box-shadow: none !important;
+            page-break-inside: avoid !important;
+            margin: 0 !important;
           }
         }
       `}</style>

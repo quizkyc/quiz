@@ -1,9 +1,13 @@
 'use client';
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { db, User, Branch, Company } from '@/lib/db';
-import { Plus, Edit2, Trash2, X, Search, Building2 } from 'lucide-react';
+import { Plus, Edit2, Trash2, X, Search, Building2, ArrowLeft } from 'lucide-react';
 
 export default function UsersPage() {
+  const searchParams = useSearchParams();
+  const companyFilterId = searchParams.get('company') || '';
+
   const [users, setUsers] = useState<User[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
   const [companies, setCompanies] = useState<Company[]>([]);
@@ -17,7 +21,7 @@ export default function UsersPage() {
     fullName: '', 
     role: 'user', 
     branchId: '',
-    companyId: ''
+    companyId: companyFilterId  // pre-fijado desde la URL
   });
 
   const fetchData = async () => {
@@ -80,7 +84,15 @@ export default function UsersPage() {
   const closeModal = () => {
     setIsModalOpen(false);
     setEditingUser(null);
-    setFormData({ username: '', password: '', fullName: '', role: 'user', branchId: '', companyId: '' });
+    // Al abrir un nuevo usuario, pre-fijar empresa si viene de la URL
+    setFormData({ username: '', password: '', fullName: '', role: 'user', branchId: '', companyId: companyFilterId });
+  };
+
+  // Abrir modal de nuevo usuario con empresa pre-fijada
+  const openNewUser = () => {
+    setEditingUser(null);
+    setFormData({ username: '', password: '', fullName: '', role: 'user', branchId: '', companyId: companyFilterId });
+    setIsModalOpen(true);
   };
 
   const getCompanyName = (id?: string) => {
@@ -93,19 +105,43 @@ export default function UsersPage() {
     return branches.find(b => b.id === id)?.name || 'Sucursal eliminada';
   };
 
-  const filteredUsers = users.filter(user => 
+  // Filtrar usuarios: si hay companyFilterId, solo mostrar los de esa empresa (excluir al consultor logueado)
+  const displayedUsers = users.filter(u => {
+    if (u.id === currentUser?.id) return false; // nunca muestra al consultor en la lista
+    if (companyFilterId) return u.companyId === companyFilterId;
+    return true;
+  });
+
+  const filteredUsers = displayedUsers.filter(user => 
     user.fullName.toLowerCase().includes(searchQuery.toLowerCase()) || 
     user.username.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  // Nombre de la empresa filtrada
+  const filteredCompanyName = companyFilterId 
+    ? companies.find(c => c.id === companyFilterId)?.name || ''
+    : '';
 
   return (
     <div className="admin-page-wrapper">
       <header className="flex-row justify-between align-center mb-10 animate-reveal">
         <div>
-          <h1>Gestión de Usuarios</h1>
-          <p className="text-muted">Administración central de colaboradores y permisos.</p>
+          {filteredCompanyName ? (
+            <>
+              <a href="/admin/companies" className="back-link">
+                <ArrowLeft size={14} /> Mis Empresas
+              </a>
+              <h1>Usuarios de <span style={{ color: 'var(--gold-refined)' }}>{filteredCompanyName}</span></h1>
+              <p className="text-muted">Colaboradores asignados a esta empresa.</p>
+            </>
+          ) : (
+            <>
+              <h1>Gestión de Usuarios</h1>
+              <p className="text-muted">Administración central de colaboradores y permisos.</p>
+            </>
+          )}
         </div>
-        <button className="btn btn-secondary shadow-gold" onClick={() => setIsModalOpen(true)}>
+        <button className="btn btn-secondary shadow-gold" onClick={openNewUser}>
           <Plus size={18} /> Nuevo Usuario
         </button>
       </header>
@@ -128,7 +164,7 @@ export default function UsersPage() {
               <tr>
                 <th>Nombre Completo</th>
                 <th>Usuario</th>
-                <th>Empresa</th>
+                {!companyFilterId && <th>Empresa</th>}
                 <th>Sucursal</th>
                 <th>Rol</th>
                 <th style={{ textAlign: 'right' }}>Acciones</th>
@@ -140,12 +176,14 @@ export default function UsersPage() {
                 <tr key={user.id} className={`animate-reveal stagger-${(idx % 3) + 1}`}>
                   <td className="font-800" style={{ color: 'white' }}>{user.fullName}</td>
                   <td className="text-muted">{user.username}</td>
-                  <td>
-                    <div className="flex-row align-center gap-2">
-                      <Building2 size={13} style={{ color: 'rgba(197,160,46,0.6)', flexShrink: 0 }} />
-                      <span className="text-muted">{getCompanyName(user.companyId)}</span>
-                    </div>
-                  </td>
+                  {!companyFilterId && (
+                    <td>
+                      <div className="flex-row align-center gap-2">
+                        <Building2 size={13} style={{ color: 'rgba(197,160,46,0.6)', flexShrink: 0 }} />
+                        <span className="text-muted">{getCompanyName(user.companyId)}</span>
+                      </div>
+                    </td>
+                  )}
                   <td>
                     <div className="flex-row align-center gap-2">
                        <span className="branch-dot"></span>
@@ -232,21 +270,30 @@ export default function UsersPage() {
                   </select>
                 </div>
 
-                {/* Selector de empresa — visible para consultor/superadmin al crear admin o supervisor */}
+                {/* Empresa: oculto si ya viene fijada por URL; visible y requerido si es consultor sin filtro */}
                 {(currentUser?.role === 'consultant' || currentUser?.role === 'superadmin') && (
                   <div className="form-group">
-                    <label>Empresa <span style={{ color: 'rgba(255,255,255,0.3)', fontWeight: 400 }}>(requerida para Enc. Cumplimiento)</span></label>
-                    <select 
-                      className="premium-input-glass" 
-                      value={formData.companyId} 
-                      onChange={(e) => setFormData({...formData, companyId: e.target.value})}
-                      required={formData.role === 'admin'}
-                    >
-                      <option value="">— Seleccionar empresa —</option>
-                      {companies.map(c => (
-                        <option key={c.id} value={c.id}>{c.name}</option>
-                      ))}
-                    </select>
+                    <label>Empresa</label>
+                    {companyFilterId ? (
+                      // Empresa ya definida por contexto — solo mostrar badge
+                      <div className="company-badge-locked">
+                        <Building2 size={14} />
+                        {filteredCompanyName}
+                        <span style={{ marginLeft: 'auto', fontSize: '0.7rem', opacity: 0.5 }}>Pre-asignada</span>
+                      </div>
+                    ) : (
+                      <select 
+                        className="premium-input-glass" 
+                        value={formData.companyId} 
+                        onChange={(e) => setFormData({...formData, companyId: e.target.value})}
+                        required={formData.role === 'admin'}
+                      >
+                        <option value="">— Seleccionar empresa —</option>
+                        {companies.map(c => (
+                          <option key={c.id} value={c.id}>{c.name}</option>
+                        ))}
+                      </select>
+                    )}
                   </div>
                 )}
                 <div className="form-group">
@@ -342,6 +389,11 @@ export default function UsersPage() {
         .btn-gold-action:hover { transform: translateY(-2px); box-shadow: 0 15px 30px rgba(197, 160, 46, 0.3); }
 
         .shadow-gold { box-shadow: 0 8px 20px rgba(197, 160, 46, 0.2); }
+
+        .back-link { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.78rem; font-weight: 700; color: rgba(255,255,255,0.4); text-decoration: none; margin-bottom: 0.5rem; transition: color 0.2s; }
+        .back-link:hover { color: var(--gold-refined); }
+
+        .company-badge-locked { display: flex; align-items: center; gap: 0.6rem; padding: 0.85rem 1.25rem; background: rgba(197,160,46,0.06); border: 1px solid rgba(197,160,46,0.2); border-radius: 12px; color: var(--gold-refined); font-size: 0.9rem; font-weight: 700; }
 
         @media (max-width: 768px) {
           .admin-page-wrapper { padding: 0.5rem; }

@@ -192,7 +192,7 @@ function QuizContent() {
                 <Award className="inline-block mr-2" size={20} />
                 ¡Felicidades! Has aprobado con éxito. Puedes descargar tu diploma oficial ahora.
               </div>
-              <button className="btn btn-secondary btn-large w-full mb-4" onClick={() => window.print()}>
+              <button className="btn btn-secondary btn-large w-full mb-4" onClick={() => window.open('/diploma/' + attemptId, '_blank')}>
                 <Printer size={20} /> Imprimir / Descargar Diploma PDF
               </button>
             </div>
@@ -205,17 +205,6 @@ function QuizContent() {
           <div className="flex-row gap-4 justify-center mt-8 no-print">
             <button className="btn btn-primary" onClick={() => router.push('/dashboard')}>Volver al Dashboard</button>
           </div>
-        </div>
-
-        {/* Hidden Certificate for Printing */}
-        <div className="print-only">
-          <Certificate 
-            userName={user?.fullName || ''} 
-            quizTitle={evaluation?.title || ''} 
-            date={new Date().toISOString()} 
-            score={finalScore}
-            hash={attemptId}
-          />
         </div>
       </div>
     );
